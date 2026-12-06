@@ -6,6 +6,7 @@ from apps.questions import views_professor as question_views
 from apps.questions import views_validation as validation_views
 from apps.reviews import views_professor as review_views
 from apps.reviews import views_professor_feedback
+from apps.users import views_faculty_pending as pending_account_views
 from apps.users import views_professor as course_views
 
 app_name = "analytics_professor"
@@ -21,6 +22,21 @@ urlpatterns = [
         "dashboard/", views_professor.ProfessorDashboardView.as_view(), name="dashboard"
     ),
     path("students/", views_professor.ProfessorStudentsView.as_view(), name="students"),
+    path(
+        "pending-accounts/",
+        pending_account_views.FacultyPendingAccountListView.as_view(),
+        name="pending_account_list",
+    ),
+    path(
+        "pending-accounts/add/",
+        pending_account_views.FacultyPendingAccountCreateView.as_view(),
+        name="pending_account_add",
+    ),
+    path(
+        "pending-accounts/lookup/",
+        pending_account_views.FacultyPendingAccountLookupView.as_view(),
+        name="pending_account_lookup",
+    ),
     path(
         "students/<int:student_pk>/",
         views_professor.ProfessorStudentDetailView.as_view(),
@@ -318,6 +334,11 @@ urlpatterns = [
         "courses/<int:course_pk>/questions/",
         question_views.QuestionListView.as_view(),
         name="question_list",
+    ),
+    path(
+        "courses/<int:course_pk>/questions/bulk-active/",
+        question_views.QuestionBulkToggleActiveView.as_view(),
+        name="question_bulk_toggle_active",
     ),
     path(
         "courses/<int:course_pk>/questions/create/",

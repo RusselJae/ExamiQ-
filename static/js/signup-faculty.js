@@ -47,7 +47,7 @@
         if (!wrapper || !container || !hiddenInput) return;
 
         var irregularInput = document.querySelector(
-            '#signup-form input[name="is_irregular"][value="1"]'
+            '#signup-form input[name="is_irregular"]'
         );
         var yearSelect = document.getElementById("id_year_level");
         var sectionSelect = document.getElementById("id_section");
@@ -65,7 +65,7 @@
         function syncSelectionPanel() {
             var panel = document.getElementById("selection-panel");
             if (!panel) return;
-            var coursesEl = document.getElementById("irregular-courses-wrapper");
+            var coursesEl = document.getElementById("detected-courses-wrapper");
             var coursesVisible = !!coursesEl && coursesEl.style.display !== "none";
             var pickerVisible = wrapper.style.display !== "none";
             panel.style.display = coursesVisible || pickerVisible ? "" : "none";
@@ -126,7 +126,7 @@
         }
 
         function scopeSubjectIds() {
-            var isIrregular = irregularInput && irregularInput.checked;
+            var isIrregular = !!irregularInput && (irregularInput.value === "1" || irregularInput.checked);
             if (!isIrregular) {
                 // Regular students are placed by section; no faculty picker.
                 return [];
@@ -149,7 +149,7 @@
 
         function getOptions(pk) {
             var options = optionsBySubject[pk] || optionsBySubject[Number(pk)] || [];
-            var isIrregular = irregularInput && irregularInput.checked;
+            var isIrregular = !!irregularInput && (irregularInput.value === "1" || irregularInput.checked);
             if (isIrregular) {
                 return options;
             }
@@ -210,7 +210,7 @@
             var shown = 0;
             var done = 0;
 
-            var isIrregular = irregularInput && irregularInput.checked;
+            var isIrregular = !!irregularInput && (irregularInput.value === "1" || irregularInput.checked);
             var head = document.createElement("div");
             head.className = "faculty-picker__head";
             var hint = document.createElement("p");

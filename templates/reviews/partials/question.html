@@ -25,6 +25,8 @@
             <div class="exam-meta-chips">
                 <span class="exam-topic-chip">{{ question.topic.subject.name }}</span>
                 <span class="exam-type-badge">{{ question.get_question_type_display }}</span>
+                {% include "components/difficulty_pill.html" with difficulty=question.difficulty %}
+                {% include "components/validation_source_badge.html" %}
             </div>
 
             {% if is_timed_exam and session.seconds_per_question %}
@@ -43,6 +45,11 @@
             {% endif %}
         </div>
     </header>
+
+    <details class="exam-difficulty-note">
+        <summary>Why this is a {{ question.get_difficulty_display }} question</summary>
+        <p>{{ difficulty_explanation }}</p>
+    </details>
 
     <div class="exam-stem examiq-math-block">
         {{ question.stem|linebreaks }}
@@ -120,8 +127,8 @@
             <div class="exam-confidence-gate__row">
                 <p class="exam-confidence-gate__label" id="exam-confidence-label">How sure were you?</p>
                 <div class="exam-confidence-gate__buttons" role="group" aria-labelledby="exam-confidence-label">
-                    <button type="button" class="confidence-btn exam-confidence-gate__btn" data-confidence="1" data-theme="low" aria-pressed="false">Guessing</button>
-                    <button type="button" class="confidence-btn exam-confidence-gate__btn" data-confidence="5" data-theme="high" aria-pressed="false">Sure</button>
+                    <button type="button" class="confidence-btn exam-confidence-gate__btn" data-confidence="1" data-theme="low" aria-pressed="false">Unsure</button>
+                    <button type="button" class="confidence-btn exam-confidence-gate__btn" data-confidence="5" data-theme="high" aria-pressed="false">Confident</button>
                 </div>
             </div>
             <p class="exam-confidence-gate__hint">Required. The timer has stopped, so this doesn’t use exam time.</p>
@@ -130,8 +137,8 @@
         <fieldset class="confidence-fieldset" data-confidence-practice>
             <legend class="focus-field-legend">How sure were you?</legend>
             <div class="exam-confidence-gate__buttons mt-1" role="group">
-                <button type="button" class="confidence-btn exam-confidence-gate__btn" data-confidence="1" data-theme="low" aria-pressed="false">Guessing</button>
-                <button type="button" class="confidence-btn exam-confidence-gate__btn" data-confidence="5" data-theme="high" aria-pressed="false">Sure</button>
+                <button type="button" class="confidence-btn exam-confidence-gate__btn" data-confidence="1" data-theme="low" aria-pressed="false">Unsure</button>
+                <button type="button" class="confidence-btn exam-confidence-gate__btn" data-confidence="5" data-theme="high" aria-pressed="false">Confident</button>
             </div>
             <p class="text-xs text-examiq-slate mt-2">Required before you continue.</p>
         </fieldset>

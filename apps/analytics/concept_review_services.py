@@ -182,7 +182,7 @@ def build_concept_card_context(review: ConceptReview) -> dict[str, Any]:
 
     marked_label = ""
     if review.marked_sure_count:
-        marked_label = "Sure"
+        marked_label = "Confident"
     elif review.marked_guessing_count:
         marked_label = "Unsure"
     miss_label = "time" if review.miss_count == 1 else "times"
@@ -275,7 +275,7 @@ def _missed_questions_payload(review: ConceptReview) -> list[dict[str, Any]]:
             correct = record.question.expected_answer or ""
         conf = _confidence_bucket(record.answer.confidence)
         conf_label = (
-            "Sure" if conf == "sure" else "Guessing" if conf == "guessing" else ""
+            "Confident" if conf == "sure" else "Unsure" if conf == "guessing" else ""
         )
         items.append(
             {
@@ -576,7 +576,7 @@ def miss_history_for_sidebar(review: ConceptReview) -> list[dict[str, str]]:
         chosen = _wrong_answer_text(record.answer)
         conf = _confidence_bucket(record.answer.confidence)
         conf_label = (
-            "Sure" if conf == "sure" else "Guessing" if conf == "guessing" else ""
+            "Confident" if conf == "sure" else "Unsure" if conf == "guessing" else ""
         )
         date_str = record.occurred_at.strftime("%b %d")
         detail = f"picked {chosen}" if chosen else "missed"

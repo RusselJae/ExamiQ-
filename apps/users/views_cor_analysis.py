@@ -50,8 +50,8 @@ class CorAnalyzeView(View):
             )
             return JsonResponse(
                 {
-                    "error": "The analyzer hit a snag. Pick your subjects "
-                    "manually below — nothing was lost."
+                    "error": "We could not read that COR. Upload a clearer "
+                    "PDF or photo of the same document."
                 },
                 status=503,
             )
@@ -83,6 +83,7 @@ class CorAnalyzeView(View):
                 "rows": result["rows"],
                 "cor_type": result["cor_type"],
                 "suggested_year_level": result["suggested_year_level"],
+                "identity": result.get("identity", {}),
                 "program_mismatch": result.get("program_mismatch", False),
                 "review_url": "",
                 "faculty_list_url": "",

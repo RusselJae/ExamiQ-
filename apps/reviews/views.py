@@ -38,6 +38,35 @@ from apps.reviews.services import (
 )
 
 
+def difficulty_explanation_for_question(question) -> str:
+    """Student-facing explanation for an AI/faculty-classified difficulty."""
+    focus = (getattr(question, "concept_tag", "") or "").strip() or (
+        getattr(getattr(question, "topic", None), "name", "") or "this topic"
+    )
+    explanations = {
+        Question.Difficulty.EASY: (
+            f"Beginner — this checks {focus} through recall or a single-step "
+            "application. It mainly asks whether you can identify the needed "
+            "fact, formula, or procedure."
+        ),
+        Question.Difficulty.MEDIUM: (
+            f"Intermediate — this combines ideas in {focus} or requires a few "
+            "linked steps. You need to choose a method, carry it through "
+            "carefully, and check the result."
+        ),
+        Question.Difficulty.HARD: (
+            f"Advanced — this requires deeper reasoning in {focus}, such as "
+            "synthesizing ideas, justifying a claim, or handling a less familiar "
+            "setup beyond a direct formula substitution."
+        ),
+    }
+    return explanations.get(
+        getattr(question, "difficulty", ""),
+        "This question was classified by complexity so you can gauge the "
+        "reasoning it requires.",
+    )
+
+
 def _htmx_redirect_or_redirect(request, view_name, **kwargs):
     """Full-page redirect; HTMX requests use HX-Redirect instead of swapping HTML."""
     response = redirect(view_name, **kwargs)
@@ -62,6 +91,7 @@ def _question_partial_context(session, question, form, **extra):
         "planned_question_count": planned,
         "question_position": min(answered + 1, planned) if planned else answered + 1,
         "progress_percent": int(answered / planned * 100) if planned else 0,
+        "difficulty_explanation": difficulty_explanation_for_question(question),
     }
     context.update(extra)
     return context
@@ -92,6 +122,7 @@ def _answer_reveal_context(session, question, answer, **extra):
         "question_position": answered if planned else answered,
         "progress_percent": int(answered / planned * 100) if planned else 100,
         "is_last": _is_last_timed_answer(session),
+        "difficulty_explanation": difficulty_explanation_for_question(question),
     }
     context.update(extra)
     return context
@@ -267,8 +298,8 @@ class ReviewSetupView(StudentRequiredMixin, View):
         selected_difficulty = (
             form.data.get("difficulty")
             if form.is_bound
-            else form.fields["difficulty"].initial or "easy"
-        ) or "easy"
+            else form.fields["difficulty"].initial or "auto"
+        ) or "auto"
 
         # Count the exact MCQ pool per subject and difficulty. The old estimate
         # multiplied subjects by the requested count even when a subject had
@@ -312,7 +343,13 @@ class ReviewSetupView(StudentRequiredMixin, View):
             sum(
                 min(
                     questions_per_subject,
-                    getattr(subject, "question_counts", {}).get(selected_difficulty, 0),
+                    (
+                        sum(getattr(subject, "question_counts", {}).values())
+                        if selected_difficulty == "auto"
+                        else getattr(subject, "question_counts", {}).get(
+                            selected_difficulty, 0
+                        )
+                    ),
                 )
                 for subject in selected_subjects
             ),

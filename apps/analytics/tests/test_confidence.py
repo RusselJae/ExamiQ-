@@ -57,10 +57,10 @@ class TestConfidenceFromTimeSpent:
 
     def test_avg_confidence_scale_label(self):
         assert avg_confidence_scale_label([]) == "—"
-        assert avg_confidence_scale_label([1, 1]) == "Guessing"
-        assert avg_confidence_scale_label([3, 3]) == "Guessing"
-        assert avg_confidence_scale_label([5, 5]) == "Sure"
-        assert avg_confidence_scale_label([None, 5]) == "Guessing"
+        assert avg_confidence_scale_label([1, 1]) == "Unsure"
+        assert avg_confidence_scale_label([3, 3]) == "Unsure"
+        assert avg_confidence_scale_label([5, 5]) == "Confident"
+        assert avg_confidence_scale_label([None, 5]) == "Unsure"
 
     def test_pace_from_answer_buckets(self):
         assert (

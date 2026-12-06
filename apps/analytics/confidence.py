@@ -41,16 +41,16 @@ CONFIDENCE_TIER_HIGH = "high"
 
 CONFIDENCE_TIER_LABELS = {
     CONFIDENCE_TIER_NONE: "No ratings",
-    CONFIDENCE_TIER_LOW: "Guessing",
-    CONFIDENCE_TIER_AVERAGE: "Guessing",  # legacy mid-tier (3) maps to Guessing
-    CONFIDENCE_TIER_HIGH: "Sure",
+    CONFIDENCE_TIER_LOW: "Unsure",
+    CONFIDENCE_TIER_AVERAGE: "Unsure",  # legacy mid-tier (3) maps to Unsure
+    CONFIDENCE_TIER_HIGH: "Confident",
 }
 
 CONFIDENCE_SCALE_0_3_LABELS = {
     0: "No ratings",
-    1: "Guessing",
-    2: "Guessing",  # legacy mid-tier
-    3: "Sure",
+    1: "Unsure",
+    2: "Unsure",  # legacy mid-tier
+    3: "Confident",
 }
 
 

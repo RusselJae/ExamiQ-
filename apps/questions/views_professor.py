@@ -684,6 +684,56 @@ class QuestionPublishView(ProfessorCourseMixin, View):
         return redirect("analytics_professor:question_list", course_pk=course_pk)
 
 
+class QuestionBulkToggleActiveView(ProfessorCourseMixin, View):
+    """Deactivate or reactivate every selected saved question."""
+
+    def post(self, request, course_pk):
+        from apps.core.audit import log_audit_event
+        from apps.core.models import AuditLog
+
+        subject = _subject_for_course(self.course)
+        raw_ids = request.POST.getlist("question_ids")
+        question_ids = [int(value) for value in raw_ids if value.isdigit()]
+        action = request.POST.get("bulk_action", "deactivate")
+        activate = action == "reactivate"
+
+        questions = Question.objects.filter(pk__in=question_ids)
+        if subject is not None:
+            questions = questions.filter(topic__subject=subject)
+        else:
+            questions = questions.none()
+
+        changed = 0
+        for question in questions.iterator():
+            if activate:
+                activate_question(question)
+            else:
+                deactivate_question(question)
+            changed += 1
+            log_audit_event(
+                request.user,
+                AuditLog.Action.QUESTION_TOGGLE,
+                message=(
+                    f"Question #{question.pk} "
+                    f"{'reactivated' if activate else 'deactivated'} in bulk"
+                ),
+                target_type="Question",
+                target_id=question.pk,
+            )
+
+        if changed:
+            messages.success(
+                request,
+                f"{changed} question{'s' if changed != 1 else ''} "
+                f"{'reactivated' if activate else 'deactivated'}.",
+            )
+        else:
+            messages.info(request, "No questions were selected.")
+        return redirect_preserving_filters(
+            request, "analytics_professor:question_list", course_pk=course_pk
+        )
+
+
 class QuestionSuggestDifficultyView(ProfessorCourseMixin, View):
     def post(self, request, course_pk):
 
@@ -1347,17 +1397,6 @@ class QuestionAIGenerateView(ProfessorCourseMixin, View):
                 {"error": "Link a subject to this course before generating."},
                 status=400,
             )
-        topics = list(
-            topics_for_course_section(self.course, request.user).select_related(
-                "subject"
-            )
-        )
-        if not topics:
-            return JsonResponse(
-                {"error": "Create at least one topic under this course subject first."},
-                status=400,
-            )
-
         uploaded = request.FILES.get("source_file")
         library_id = request.POST.get("learning_document_id") or request.POST.get(
             "material"
@@ -1380,14 +1419,28 @@ class QuestionAIGenerateView(ProfessorCourseMixin, View):
                     status=400,
                 )
         elif uploaded:
-            try:
-                from apps.ai.material_services import ingest_course_material
+            from apps.ai.material_services import ingest_course_material
+            from apps.questions.views_materials import (
+                _extract_upload_pages,
+                _relevance_rejection,
+                _upload_too_large,
+            )
 
+            size_error = _upload_too_large(uploaded)
+            if size_error:
+                return JsonResponse({"error": size_error}, status=400)
+            pages, extraction_error = _extract_upload_pages(uploaded)
+            relevance_error = _relevance_rejection(subject, pages)
+            if relevance_error:
+                return JsonResponse({"error": relevance_error}, status=400)
+            try:
                 document = ingest_course_material(
                     uploaded_file=uploaded,
                     course_id=self.course.pk,
                     user=request.user,
                     subject=subject,
+                    pages=pages,
+                    extraction_error=extraction_error,
                 )
             except SourceMaterialError as exc:
                 return JsonResponse({"error": str(exc)}, status=400)
@@ -1396,6 +1449,26 @@ class QuestionAIGenerateView(ProfessorCourseMixin, View):
                 {
                     "error": "Upload a module or pick a saved learning material to generate questions."
                 },
+                status=400,
+            )
+
+        topics = list(
+            topics_for_course_section(self.course, request.user).select_related(
+                "subject"
+            )
+        )
+        # A newly created course subject can still point at a material whose
+        # subject already has topics. Reuse those topics instead of blocking
+        # generation before the saved material is even resolved.
+        if not topics and document is not None and document.subject_id:
+            topics = list(
+                Topic.objects.filter(subject=document.subject, parent__isnull=True)
+                .select_related("subject")
+                .order_by("name")
+            )
+        if not topics:
+            return JsonResponse(
+                {"error": "Create at least one topic under this course subject first."},
                 status=400,
             )
 

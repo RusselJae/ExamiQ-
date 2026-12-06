@@ -117,22 +117,22 @@ def _student_data(signup_year_level, **extra):
 
 
 def _signup_post(client, signup_year_level, data, *, irregular=False):
-    """POST the signup form; regular students auto-pick a section."""
-    from apps.users.models import (
-        PendingStudentRegistration,
-        ProgramSection,
-    )
+    """POST the signup form with a simulated automatic COR analysis."""
+    from apps.questions.models import Subject
+    from apps.users.cor_services import COR_SESSION_KEY
+    from apps.users.models import PendingStudentRegistration, ProgramSection
     from apps.users.section_services import get_current_academic_year
 
     data = dict(data)
-    number = data.get("student_number")
+    number = data.get("student_number", "")
     if number:
         PendingStudentRegistration.objects.get_or_create(
             student_number=number,
             defaults={"is_irregular": bool(irregular)},
         )
-    if not irregular and not data.get("section") and data.get("year_level"):
-        year = get_current_academic_year()
+    year = get_current_academic_year()
+    section = None
+    if not irregular and data.get("year_level"):
         section = ProgramSection.objects.filter(
             program__slug=User.HomeDegreeProgram.BSED_MATH,
             year_level_id=data["year_level"],
@@ -148,6 +148,54 @@ def _signup_post(client, signup_year_level, data, *, irregular=False):
                 max_students=40,
             )
         data["section"] = section.pk
+    elif irregular:
+        data.pop("section", None)
+
+    if data.get("cor_subject_ids"):
+        subject_ids = [int(pk) for pk in data.pop("cor_subject_ids")]
+    else:
+        subject, _ = Subject.objects.get_or_create(
+            program=Program.for_home_degree(User.HomeDegreeProgram.BSED_MATH),
+            code="COR101",
+            defaults={
+                "name": "COR Review Subject",
+                "year_level": signup_year_level,
+                "semester": Subject.Semester.FIRST,
+            },
+        )
+        subject_ids = [subject.pk]
+    file = _cor_file()
+    row_subject = Subject.objects.filter(pk=subject_ids[0]).first()
+    session = client.session
+    session[COR_SESSION_KEY] = {
+        "name": file.name,
+        "size": len(file.read()),
+        "cor_type": "irregular" if irregular else "regular",
+        "year_level_id": signup_year_level.pk,
+        "subject_ids": subject_ids,
+        "rows": [
+            {
+                "code": row_subject.code if row_subject else "",
+                "title": row_subject.name if row_subject else "",
+            }
+        ],
+        "identity": {
+            "student_number": number,
+            "first_name": data.get("first_name", ""),
+            "last_name": data.get("last_name", ""),
+            "middle_name": data.get("middle_name", ""),
+            "suffix": data.get("suffix", ""),
+            "full_name": " ".join(
+                str(data.get(k) or "")
+                for k in ("first_name", "middle_name", "last_name", "suffix")
+            ).strip(),
+            "section_label": section.label if section else "",
+        },
+        "program_mismatch": False,
+    }
+    session.save()
+    file.seek(0)
+    data["cor_upload"] = file
     return client.post(reverse("account_signup"), data)
 
 
@@ -339,9 +387,9 @@ class TestSignupFacultySelection:
         data = _student_data(signup_year_level, email="irreg.nocor@test.edu")
         data["is_irregular"] = "1"
         data["courses"] = [str(subject.pk)]
-        response = _signup_post(client, signup_year_level, data, irregular=True)
+        response = client.post(reverse("account_signup"), data)
         assert response.status_code == 200
-        assert "COR is required for irregular registration" in response.content.decode()
+        assert "Your COR is required" in response.content.decode()
         assert not User.objects.filter(email="irreg.nocor@test.edu").exists()
 
     def test_irregular_signup_links_enrollment_to_faculty_section(
@@ -363,6 +411,7 @@ class TestSignupFacultySelection:
         data["courses"] = [str(subject.pk)]
         data["cor_upload"] = _cor_file()
         data["faculty_selections"] = _json.dumps({str(subject.pk): professor.pk})
+        data["cor_subject_ids"] = [subject.pk]
         from unittest.mock import patch
 
         with patch(
@@ -461,7 +510,7 @@ class TestSignupRoles:
         )
         assert response.status_code == 200
         content = response.content.decode()
-        assert "not registered yet" in content.lower()
+        assert "not in the pending accounts list" in content.lower()
         assert not User.objects.filter(email="unrostered@test.edu").exists()
 
     def test_signup_rejects_student_type_mismatch_with_roster(
@@ -473,20 +522,21 @@ class TestSignupRoles:
         PendingStudentRegistration.objects.create(
             student_number="123456789", is_irregular=True
         )
-        response = client.post(
-            reverse("account_signup"),
+        response = _signup_post(
+            client,
+            signup_year_level,
             _student_data(signup_year_level, email="typemismatch@test.edu"),
         )
         assert response.status_code == 200
         assert (
-            "registered this student number as Irregular" in response.content.decode()
+            "pending account was registered as Irregular" in response.content.decode()
         )
         assert not User.objects.filter(email="typemismatch@test.edu").exists()
 
     def test_signup_requires_no_cor_upload(
         self, client, bsed_program, signup_year_level
     ):
-        """COR upload was removed from signup."""
+        """Every student must now upload a COR."""
         response = _signup_post(
             client, signup_year_level, _student_data(signup_year_level)
         )

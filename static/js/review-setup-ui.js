@@ -225,6 +225,7 @@
 
     var PRESET_SECONDS = { 0: true, 10: true, 15: true, 30: true, 45: true, 60: true, 90: true };
     var DIFF_LABELS = {
+        auto: "AI decides",
         easy: "Beginner",
         medium: "Intermediate",
         hard: "Advanced",
@@ -332,15 +333,20 @@
         );
         var checkedSubjects = checkedCards.length;
         var diffInput = document.getElementById("id_setup_difficulty");
-        var difficulty = diffInput ? diffInput.value || "easy" : "easy";
+        var difficulty = diffInput ? diffInput.value || "auto" : "auto";
         var totalQuestions = 0;
         checkedCards.forEach(function (checkbox) {
             var row = checkbox.closest("[data-subject-row]");
             if (!row) return;
-            var available = parseInt(
-                row.getAttribute("data-" + difficulty + "-count"),
-                10
-            );
+            var available;
+            if (difficulty === "auto") {
+                available = ["easy", "medium", "hard"].reduce(function (sum, level) {
+                    var count = parseInt(row.getAttribute("data-" + level + "-count"), 10);
+                    return sum + (isNaN(count) ? 0 : count);
+                }, 0);
+            } else {
+                available = parseInt(row.getAttribute("data-" + difficulty + "-count"), 10);
+            }
             if (isNaN(available)) available = qPerSubj;
             totalQuestions += Math.min(qPerSubj, Math.max(0, available));
         });
@@ -353,7 +359,7 @@
             summaryNote.hidden = !limited;
             if (limited) {
                 summaryNote.textContent =
-                    "Some selected subjects have fewer approved questions at this difficulty. The exam will contain " +
+                    "Some selected subjects have fewer approved questions. The exam will contain " +
                     totalQuestions +
                     " question" +
                     (totalQuestions === 1 ? "" : "s") +

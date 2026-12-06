@@ -12,50 +12,27 @@
     {% include "components/landing_logo.html" %}
 </div>
 <h2 class="auth-page__heading">Create your student account</h2>
-<p class="auth-page__subheading">Join EXAMIQ+ and start reviewing smarter.</p>
+<p class="auth-page__subheading">Upload your COR and we will fill in your details automatically.</p>
 
 <form method="post" action="{% url 'account_signup' %}" enctype="multipart/form-data" class="auth-form" novalidate id="signup-form"
       data-cor-analyze-url="{% url 'users:cor_analyze' %}">
     {% csrf_token %}
-    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    {% for field in form.hidden_fields %}
+        {% if field.name != "courses" %}{{ field }}{% endif %}
+    {% endfor %}
     {% if form.non_field_errors %}
     <div class="auth-form__errors" role="alert">
         {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
     </div>
     {% endif %}
 
-    <!-- Student type switch — Regular | Irregular (top of form, full width) -->
-    <div class="auth-form-row auth-form-row--full">
-        <div class="student-type-switch">
-            <span class="student-type-switch__label">Student type</span>
-            <div class="student-type-switch__group" role="radiogroup" aria-label="Student type">
-                <label class="student-type-switch__btn{% if form.is_irregular.value == "1" or form.is_irregular.value == True %}{% else %} student-type-switch__btn--active{% endif %}"
-                       data-type="regular"
-                       role="radio"
-                       aria-pressed="{% if form.is_irregular.value == "1" or form.is_irregular.value == True %}false{% else %}true{% endif %}">
-                    <input type="radio" name="{{ form.is_irregular.html_name }}" value="0"
-                           id="{{ form.is_irregular.id_for_label }}-regular"
-                           {% if form.is_irregular.value == "1" or form.is_irregular.value == True %}{% else %}checked{% endif %}
-                           class="sr-only"
-                           aria-label="Regular student">
-                    Regular student
-                </label>
-                <label class="student-type-switch__btn{% if form.is_irregular.value == "1" or form.is_irregular.value == True %} student-type-switch__btn--active{% endif %}"
-                       data-type="irregular"
-                       role="radio"
-                       aria-pressed="{% if form.is_irregular.value == "1" or form.is_irregular.value == True %}true{% else %}false{% endif %}">
-                    <input type="radio" name="{{ form.is_irregular.html_name }}" value="1"
-                           id="{{ form.is_irregular.id_for_label }}-irregular"
-                           {% if form.is_irregular.value == "1" or form.is_irregular.value == True %}checked{% endif %}
-                           class="sr-only"
-                           aria-label="Irregular student">
-                    Irregular student
-                </label>
-            </div>
-            <input type="hidden" name="{{ form.is_irregular.html_name }}"
-                   id="{{ form.is_irregular.id_for_label }}"
-                   value="{% if form.is_irregular.value == "1" or form.is_irregular.value == True %}1{% else %}0{% endif %}">
-            {% if form.is_irregular.errors %}<p class="auth-field__error">{{ form.is_irregular.errors.0 }}</p>{% endif %}
+    <div class="auth-form-row auth-form-row--full cor-auto-note" role="note">
+        <span class="cor-auto-note__icon" aria-hidden="true">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </span>
+        <div>
+            <p class="cor-auto-note__title">One registration for every student</p>
+            <p class="cor-auto-note__text">Upload your COR. We detect your student type, name, student number, year, section, and courses automatically.</p>
         </div>
     </div>
 
@@ -69,29 +46,9 @@
     </div>
     {% include "components/auth_field.html" with field=form.student_number %}
 
-    <!-- Regular student: year level + section -->
-    <div class="auth-form-row auth-form-row--full" id="regular-fields"
-         style="{% if form.is_irregular.value %}display: none;{% endif %}">
-        <div class="auth-form-row auth-form-row--2">
-            <div class="auth-field{% if form.year_level.errors %} auth-field--error{% endif %}">
-                <label class="auth-field__label" for="{{ form.year_level.id_for_label }}">{{ form.year_level.label }}</label>
-                {{ form.year_level }}
-                {% if form.year_level.errors %}<p class="auth-field__error">{{ form.year_level.errors.0 }}</p>{% endif %}
-            </div>
-            <div class="auth-field{% if form.section.errors %} auth-field--error{% endif %}">
-                <label class="auth-field__label" for="{{ form.section.id_for_label }}">{{ form.section.label }}</label>
-                {{ form.section }}
-                <p class="auth-field__hint" id="section-hint">Pick your year level first to see its sections.</p>
-                {% if form.section.errors %}<p class="auth-field__error">{{ form.section.errors.0 }}</p>{% endif %}
-            </div>
-        </div>
-    </div>
-
-    <!-- Irregular student: COR upload drives course detection + type check -->
-    <div class="auth-form-row auth-form-row--full" id="cor-upload-wrapper"
-         style="{% if not form.is_irregular.value %}display: none;{% endif %}">
+    <div class="auth-form-row auth-form-row--full" id="cor-upload-wrapper">
         <div class="auth-field{% if form.cor_upload.errors %} auth-field--error{% endif %}">
-            <span class="auth-field__label">Certificate of Registration <span class="auth-field__required">Required</span></span>
+            <span class="auth-field__label">{{ form.cor_upload.label }} <span class="auth-field__required" aria-hidden="true">*</span></span>
             <div class="cor-upload-zone" id="cor-upload-zone">
                 {{ form.cor_upload }}
                 <div class="cor-upload-zone__empty" id="cor-upload-empty">
@@ -110,37 +67,30 @@
                         <span class="cor-upload-zone__ext" id="cor-file-ext">PDF</span>
                         <span class="cor-upload-zone__meta">
                             <span class="cor-upload-zone__name" id="cor-file-name">COR_2026-2027.pdf</span>
-                            <span class="cor-upload-zone__status" id="cor-file-status">Ready to analyze</span>
+                            <span class="cor-upload-zone__status" id="cor-file-status">Reading automatically…</span>
                         </span>
-                        <button type="button" class="cor-upload-zone__clear" id="cor-file-clear" aria-label="Remove file">✕</button>
+                        <button type="button" class="cor-upload-zone__clear" id="cor-file-clear" aria-label="Remove file">&times;</button>
                     </div>
-                    <button type="button" class="cor-upload-zone__analyze" id="cor-analyze-btn">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
-                        Analyze COR
-                    </button>
                     <button type="button" class="cor-upload-zone__switch" id="cor-switch-file">Choose a different file</button>
                     <p class="cor-upload-zone__result" id="cor-analyze-result" role="status" aria-live="polite"></p>
-                    <p class="cor-upload-zone__note">ⓘ&nbsp;&nbsp;We read your COR to find your courses and confirm your student type. You review everything before anything saves.</p>
+                    <p class="cor-upload-zone__note">&#10003;&nbsp;&nbsp;Your details are read automatically. Nothing is saved until you create the account.</p>
                 </div>
             </div>
             {% if form.cor_upload.errors %}<p class="auth-field__error">{{ form.cor_upload.errors.0 }}</p>{% endif %}
         </div>
     </div>
 
-    <!-- Irregular student: detected courses (read-only, from COR) -->
-    <div class="auth-form-row auth-form-row--full irregular-fields" id="irregular-courses-wrapper"
-         style="{% if not form.is_irregular.value %}display: none;{% endif %}">
-        <div class="auth-field{% if form.courses.errors %} auth-field--error{% endif %} irregular-field">
+    <div class="auth-form-row auth-form-row--full" id="detected-courses-wrapper">
+        <div class="auth-field{% if form.courses.errors %} auth-field--error{% endif %} detected-field">
             <span class="auth-field__label">{{ form.courses.label }}</span>
             <div id="detected-courses-store"></div>
             <div id="detected-courses-list" class="detected-courses">
-                <p class="detected-courses__empty">Upload and analyze your COR first — your courses will appear here.</p>
+                <p class="detected-courses__empty">Upload your COR — your courses will appear here.</p>
             </div>
             {% if form.courses.errors %}<p class="auth-field__error">{{ form.courses.errors.0 }}</p>{% endif %}
         </div>
     </div>
 
-    <!-- Faculty picker (per selected subject) -->
     <div class="auth-form-row auth-form-row--full" id="faculty-picker-wrapper" style="display: none;">
         <div class="auth-field{% if form.faculty_selections.errors %} auth-field--error{% endif %}">
             <span class="auth-field__label">Choose your faculty</span>
@@ -174,7 +124,7 @@
 
 {% block extra_js %}
 <script src="{% static 'js/signup-faculty.js' %}?v=20261111d"></script>
-<script src="{% static 'js/signup-form.js' %}?v=20261122a"></script>
+<script src="{% static 'js/signup-form.js' %}?v=20261206a"></script>
 {% endblock %}
 
 {% block auth_footer %}

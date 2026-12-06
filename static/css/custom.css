@@ -28310,3 +28310,150 @@ body.professor-session-review .summary-widget {
         gap: 0.4rem 0.75rem;
     }
 }
+
+/* Coordinator KPI strip + student difficulty/validation notes. */
+.dashboard-kpi-panel--coordinator {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dashboard-kpi-panel--coordinator .dashboard-kpi {
+    padding: 1.2rem 1.25rem 1.1rem;
+}
+
+.dashboard-kpi-panel--coordinator .dashboard-kpi__value {
+    font-size: clamp(1.9rem, 3vw, 2.6rem);
+}
+
+@media (max-width: 1100px) {
+    .dashboard-kpi-panel--coordinator {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard-kpi-panel--coordinator .dashboard-kpi:nth-child(3) {
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+        border-left: none;
+    }
+
+    .dashboard-kpi-panel--coordinator .dashboard-kpi:nth-child(4) {
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+    }
+}
+
+@media (max-width: 760px) {
+    .dashboard-kpi-panel--coordinator {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-kpi-panel--coordinator .dashboard-kpi:nth-child(2),
+    .dashboard-kpi-panel--coordinator .dashboard-kpi:nth-child(3),
+    .dashboard-kpi-panel--coordinator .dashboard-kpi:nth-child(4) {
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+        border-left: none;
+    }
+}
+
+.exam-auto-diff {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.8rem 0.9rem;
+    background: #f7fbf5;
+    border: 1px solid rgba(58, 122, 48, 0.16);
+    border-radius: 0.75rem;
+}
+
+.exam-auto-diff__badge {
+    color: var(--color-primary);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.exam-auto-diff__note {
+    margin: 0;
+    color: var(--color-slate);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+.exam-difficulty-note {
+    margin: 0 0 0.9rem;
+    padding: 0.65rem 0.85rem;
+    background: #f7fbf5;
+    border: 1px solid rgba(58, 122, 48, 0.14);
+    border-radius: 0.75rem;
+}
+
+.exam-difficulty-note summary {
+    color: var(--color-primary);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.exam-difficulty-note p {
+    margin: 0.5rem 0 0;
+    color: var(--color-slate);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+}
+
+.exam-meta-chips {
+    flex-wrap: wrap;
+}
+
+.tutor-visual-eq .katex {
+    font-size: 1.08em;
+}
+
+.tutor-visual-answer__value .katex {
+    font-size: 1.05em;
+}
+
+/* Unified COR signup note + required-field markers. */
+.auth-field__required {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+.cor-auto-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    background: #f7fbf5;
+    border: 1px solid rgba(58, 122, 48, 0.16);
+    border-radius: 0.85rem;
+}
+
+.cor-auto-note__icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    border-radius: 999px;
+}
+
+.cor-auto-note__icon svg {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+.cor-auto-note__title {
+    margin: 0;
+    color: var(--color-navy);
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.cor-auto-note__text {
+    margin: 0.25rem 0 0;
+    color: var(--color-slate);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}

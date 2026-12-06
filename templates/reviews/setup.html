@@ -99,7 +99,7 @@
                             </li>
                             <li>
                                 <span class="exam-setup-how__num" aria-hidden="true">3</span>
-                                <span>Rate confidence: Guessing or Sure after you answer — it doesn't score</span>
+                                <span>Rate confidence: Unsure or Confident after you answer — it doesn't score</span>
                             </li>
                         </ol>
                     </div>
@@ -236,23 +236,10 @@
                         <input type="hidden"
                                name="difficulty"
                                id="id_setup_difficulty"
-                               value="{{ selected_difficulty|default:'easy' }}">
-                        <div class="exam-diff-pills" role="group" aria-labelledby="diff-label">
-                            <button type="button"
-                                    class="exam-diff-pill exam-pill{% if selected_difficulty == 'easy' or not selected_difficulty %} is-selected{% endif %}"
-                                    data-diff-btn="easy">
-                                Beginner
-                            </button>
-                            <button type="button"
-                                    class="exam-diff-pill exam-pill{% if selected_difficulty == 'medium' %} is-selected{% endif %}"
-                                    data-diff-btn="medium">
-                                Intermediate
-                            </button>
-                            <button type="button"
-                                    class="exam-diff-pill exam-pill{% if selected_difficulty == 'hard' %} is-selected{% endif %}"
-                                    data-diff-btn="hard">
-                                Advanced
-                            </button>
+                               value="auto">
+                        <div class="exam-auto-diff" aria-labelledby="diff-label">
+                            <span class="exam-auto-diff__badge">AI decides</span>
+                            <p class="exam-auto-diff__note">Questions are mixed across Beginner, Intermediate, and Advanced based on their complexity. You will see each question's level and why during review.</p>
                         </div>
                         {% if form.difficulty.errors %}
                         <p class="student-setup-field__error">{{ form.difficulty.errors.0 }}</p>
@@ -380,6 +367,6 @@
 {% block extra_js %}
 {% if setup_eligibility.eligible and not no_exams_available %}
 <script src="{% static 'js/pre-exam-modals.js' %}"></script>
-<script src="{% static 'js/review-setup-ui.js' %}?v=20261120b"></script>
+<script src="{% static 'js/review-setup-ui.js' %}?v=20261206a"></script>
 {% endif %}
 {% endblock %}

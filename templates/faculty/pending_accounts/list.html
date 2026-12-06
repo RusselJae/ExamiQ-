@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Pending Accounts - EXAMIQ+{% endblock %}
+
+{% block content %}
+{% include "components/page_header.html" with title="Pending Accounts" subtitle="Register student numbers and names before students complete their COR-verified signup." %}
+
+<div class="course-home-panel">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+            <h2 class="text-lg font-semibold text-examiq-navy">Student numbers awaiting signup</h2>
+            <p class="text-sm text-examiq-slate mt-0.5">{{ page_obj.paginator.count }} pending account{{ page_obj.paginator.count|pluralize }} · {{ claimed_count }} claimed</p>
+        </div>
+        <button type="button" class="btn-primary btn-primary-sm" data-open-pending-dialog>Add pending accounts</button>
+    </div>
+
+    <form method="get" class="filter-bar mb-4">
+        <input type="search" name="q" value="{{ search_query }}" placeholder="Search number or name" class="filter-bar__input filter-bar__input--search" aria-label="Search pending accounts">
+        <button type="submit" class="btn-secondary btn-primary-sm">Search</button>
+    </form>
+
+    {% if pending_accounts %}
+    <div class="data-table-wrap">
+        <table class="data-table w-full">
+            <thead>
+                <tr>
+                    <th>Student number</th>
+                    <th>Student name</th>
+                    <th>Student type</th>
+                    <th>Added</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in pending_accounts %}
+                <tr>
+                    <td class="font-medium">{{ account.student_number }}</td>
+                    <td>{{ account.student_name|default:"—" }}</td>
+                    <td>{% if account.is_irregular %}Irregular{% else %}Regular{% endif %}</td>
+                    <td class="text-examiq-slate">{{ account.created_at|date:"M j, Y" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "components/pagination.html" %}
+    {% else %}
+    <div class="bento-card p-8 text-center">
+        {% include "components/empty_state.html" with title="No pending accounts" body="Add a student number to prepare an account before the student signs up." %}
+    </div>
+    {% endif %}
+</div>
+
+<dialog class="coord-dialog" id="pending-account-dialog" aria-labelledby="pending-account-dialog-title">
+    <div class="coord-dialog__head">
+        <h2 class="coord-dialog__title" id="pending-account-dialog-title">Add pending accounts</h2>
+        <button type="button" class="coord-dialog__close" data-close-pending-dialog aria-label="Close">&times;</button>
+    </div>
+    <div class="coord-dialog__body">
+        <form method="post" action="{% url 'analytics_professor:pending_account_add' %}" class="mt-4">
+            {% csrf_token %}
+            <label class="block text-xs font-medium text-examiq-slate mb-1" for="pending-student-number">Student number <span class="text-examiq-coral">*</span></label>
+            <div class="flex gap-2">
+                <input type="text" name="student_number" id="pending-student-number" inputmode="numeric" maxlength="9" placeholder="202400001" class="auth-field__input" required>
+                <button type="button" class="btn-secondary btn-primary-sm" id="pending-lookup-btn">Find details</button>
+            </div>
+            <p class="text-xs text-examiq-slate mt-2" id="pending-lookup-result" aria-live="polite">Enter a student number to look up any existing details.</p>
+
+            <label class="block text-xs font-medium text-examiq-slate mb-1 mt-4" for="pending-student-name">Student name <span class="text-examiq-coral">*</span></label>
+            <input type="text" name="student_name" id="pending-student-name" maxlength="200" placeholder="Juan Dela Cruz" class="auth-field__input" required>
+
+            <fieldset class="roster-type mt-4">
+                <legend class="roster-type__legend">Student type</legend>
+                <label class="roster-type__option"><input type="radio" name="student_type" value="regular" checked> <span>Regular</span></label>
+                <label class="roster-type__option"><input type="radio" name="student_type" value="irregular"> <span>Irregular</span></label>
+            </fieldset>
+
+            <label class="block text-xs font-medium text-examiq-slate mb-1 mt-4" for="pending-bulk">Or paste many rows <span class="text-examiq-slate">(number, name per line)</span></label>
+            <textarea name="pending_accounts" id="pending-bulk" rows="5" placeholder="202400001, Juan Dela Cruz&#10;202400002, Ana Santos" class="auth-field__input"></textarea>
+
+            <div class="coord-dialog__actions">
+                <button type="button" class="btn-secondary btn-primary-sm" data-close-pending-dialog>Cancel</button>
+                <button type="submit" class="btn-primary btn-primary-sm">Save pending accounts</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var dialog = document.getElementById("pending-account-dialog");
+    var openBtn = document.querySelector("[data-open-pending-dialog]");
+    var closeBtns = document.querySelectorAll("[data-close-pending-dialog]");
+    var numberInput = document.getElementById("pending-student-number");
+    var nameInput = document.getElementById("pending-student-name");
+    var typeInputs = document.querySelectorAll('input[name="student_type"]');
+    var lookupBtn = document.getElementById("pending-lookup-btn");
+    var result = document.getElementById("pending-lookup-result");
+    var lookupUrl = "{% url 'analytics_professor:pending_account_lookup' %}";
+
+    function openDialog() {
+        if (dialog && typeof dialog.showModal === "function") dialog.showModal();
+    }
+    if (openBtn) openBtn.addEventListener("click", openDialog);
+    closeBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () { if (dialog) dialog.close(); });
+    });
+    if (dialog) {
+        dialog.addEventListener("click", function (e) {
+            if (e.target === dialog) dialog.close();
+        });
+    }
+
+    function lookup() {
+        if (!numberInput) return;
+        var number = (numberInput.value || "").replace(/\D/g, "");
+        if (number.length !== 9) {
+            result.textContent = "Enter a 9-digit student number to look it up.";
+            return;
+        }
+        result.textContent = "Looking up " + number + "…";
+        fetch(lookupUrl + "?student_number=" + encodeURIComponent(number), {
+            headers: { Accept: "application/json" },
+            credentials: "same-origin",
+        })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.found) {
+                    result.textContent = "No existing details for " + number + ". You can add it now.";
+                    return;
+                }
+                if (nameInput && data.name) nameInput.value = data.name;
+                typeInputs.forEach(function (input) {
+                    input.checked = input.value === (data.student_type || "Regular").toLowerCase();
+                });
+                result.textContent = "Found in " + data.source + ": " + data.name +
+                    (data.section ? " · " + data.section : "") + ".";
+            })
+            .catch(function () {
+                result.textContent = "Lookup failed. You can still add the number manually.";
+            });
+    }
+    if (lookupBtn) lookupBtn.addEventListener("click", lookup);
+    if (numberInput) numberInput.addEventListener("blur", lookup);
+})();
+</script>
+{% endblock %}

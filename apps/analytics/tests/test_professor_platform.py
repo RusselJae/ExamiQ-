@@ -301,7 +301,7 @@ class TestHeatmap:
         heatmap = get_topic_mastery_heatmap(course)
         assert any(row["student_id"] == student.pk for row in heatmap["student_rows"])
 
-    def test_breakdown_shows_only_guessing_and_sure(
+    def test_breakdown_shows_only_unsure_and_confident(
         self, client, student, mcq_question, program, professor
     ):
         question, _ = mcq_question
@@ -326,8 +326,8 @@ class TestHeatmap:
             reverse("analytics_professor:course_heatmap", kwargs={"pk": course.pk})
         ).content.decode()
 
-        assert "Guessing" in content
-        assert "Sure" in content
+        assert "Unsure" in content
+        assert "Confident" in content
         # Retired tiers must not appear as chart series or table columns.
         assert "No ratings" not in content
         assert "Not sure" not in content
@@ -1316,7 +1316,7 @@ class TestSessionHistoryHelpers:
         assert rows[0]["score_display"] == "0/1"
         assert rows[0]["accuracy"] == 0.0
         assert rows[0]["status_label"] == "Needs review"
-        assert rows[0]["confidence_label"] == "Sure"
+        assert rows[0]["confidence_label"] == "Confident"
 
     def test_build_confidence_performance_series(
         self, student, mcq_question, program, professor
@@ -1513,7 +1513,7 @@ class TestProfessorSessionReview:
         assert "answer-review-grid" in content
         assert "clickable: true" in content
         assert "Average confidence" in content
-        assert "Based on the student's Guessing / Sure ratings." in content
+        assert "Based on the student's Unsure / Confident ratings." in content
         assert 'data-review-filter="missed"' in content
         assert "calibration-matrix" not in content
         assert "Topics to revisit" not in content

@@ -55,6 +55,66 @@ def classify_cor_type(text: str) -> str:
     return "unknown"
 
 
+def extract_cor_identity(text: str) -> dict:
+    """Read the student identity fields printed on a COR.
+
+    These are deliberately deterministic: names, student numbers, and section
+    labels must come from the uploaded document, never from model guesswork.
+    """
+    identity: dict[str, str] = {
+        "student_number": "",
+        "first_name": "",
+        "middle_name": "",
+        "last_name": "",
+        "suffix": "",
+        "full_name": "",
+        "section_label": "",
+    }
+    source = text or ""
+
+    number_match = re.search(
+        r"(?:student\s*(?:no\.?|number|id)\s*[:#\-]?\s*)?(\d{9})\b",
+        source,
+        re.IGNORECASE,
+    )
+    if number_match:
+        identity["student_number"] = number_match.group(1)
+
+    name_match = re.search(
+        r"(?:^|\n)\s*(?:student(?:'s)?\s*)?name\s*[:\-]\s*([^\n]{3,80})",
+        source,
+        re.IGNORECASE,
+    )
+    if name_match:
+        candidate = re.sub(r"[^A-Za-zÀ-ÿ .,'’\-]", " ", name_match.group(1))
+        candidate = re.sub(r"\s+", " ", candidate).strip(" .,")
+        candidate = re.sub(r"^student\s*", "", candidate, flags=re.IGNORECASE)
+        parts = [p for p in candidate.split() if p]
+        if len(parts) >= 2:
+            suffix = ""
+            if parts[-1].lower().strip(".") in {"jr", "sr", "ii", "iii", "iv"}:
+                suffix = parts.pop()
+            identity["first_name"] = parts[0]
+            identity["last_name"] = parts[-1]
+            identity["middle_name"] = " ".join(parts[1:-1])
+            identity["suffix"] = suffix
+            identity["full_name"] = " ".join(p for p in [*parts, suffix] if p)
+
+    section_match = re.search(
+        r"(?:year\s*(?:&|/|,)?\s*section|section|sec\.?|yr\./sec\.?)"
+        r"\s*[:\-]?\s*([A-Za-z0-9\- ]{1,24})",
+        source,
+        re.IGNORECASE,
+    )
+    if section_match:
+        section_text = section_match.group(1)
+        numbers = re.findall(r"\d+", section_text)
+        if numbers:
+            identity["section_label"] = numbers[-1] if len(numbers) > 1 else numbers[0]
+
+    return identity
+
+
 def suggest_year_level(matched: list[dict]) -> dict | None:
     """Most common year level across matched subjects (mode, ties → lowest).
 
@@ -322,10 +382,12 @@ def analyze_cor_upload(uploaded_file) -> dict:
             "text_chars": len(text),
             "cor_type": classify_cor_type(text),
             "suggested_year_level": None,
+            "identity": extract_cor_identity(text),
             "program_mismatch": False,
         }
     result = match_cor_rows(rows)
     result["ok"] = True
+    result["identity"] = extract_cor_identity(text)
     result["rows"] = [
         {"code": r.get("code", ""), "title": r.get("title", "")} for r in rows
     ]
@@ -357,6 +419,8 @@ def store_cor_verification(request, uploaded, result: dict) -> None:
         "year_level_id": (result.get("suggested_year_level") or {}).get("id"),
         "subject_ids": [m["subject_id"] for m in result.get("matched", [])],
         "rows": result.get("rows", []),
+        "identity": result.get("identity", {}),
+        "program_mismatch": bool(result.get("program_mismatch", False)),
     }
 
 
@@ -370,9 +434,28 @@ def verify_cor_submission(
     if bundle.get("name") != getattr(uploaded, "name", "") or bundle.get(
         "size"
     ) != getattr(uploaded, "size", 0):
-        return "That COR file changed since analysis. Analyze it again, then submit."
+        return (
+            "That COR file changed after we read it. Upload the same file again "
+            "so we can verify your details."
+        )
+    if bundle.get("program_mismatch"):
+        return (
+            "This COR does not match the Bachelor of Secondary Education major "
+            "in Mathematics program. Upload the COR for this program."
+        )
     if not bundle.get("subject_ids"):
         return "No courses were detected on that COR. Try a clearer photo or PDF."
+    identity = bundle.get("identity") or {}
+    if not identity.get("student_number"):
+        return (
+            "We could not read a 9-digit student number on that COR. "
+            "Upload a clearer PDF or photo and try again."
+        )
+    if not identity.get("first_name") or not identity.get("last_name"):
+        return (
+            "We could not read the student's full name on that COR. "
+            "Upload a clearer PDF or photo and try again."
+        )
     if not is_irregular and bundle.get("cor_type") != "regular":
         return (
             "Your COR does not show regular status. If you are an irregular "

@@ -360,11 +360,11 @@ class TestCoordinatorRoster:
         coordinator = User.objects.create_user(
             email="coordinator@test.edu",
             password="testpass123",
-            role=User.Role.CHAIRPERSON,
+            role=User.Role.PROFESSOR,
         )
         client.force_login(coordinator)
         response = client.post(
-            reverse("analytics_chairperson:account_add_student_number"),
+            reverse("analytics_professor:pending_account_add"),
             {"student_number": "202400001"},
         )
         assert response.status_code == 302
@@ -376,11 +376,11 @@ class TestCoordinatorRoster:
         coordinator = User.objects.create_user(
             email="coordinator@test.edu",
             password="testpass123",
-            role=User.Role.CHAIRPERSON,
+            role=User.Role.PROFESSOR,
         )
         client.force_login(coordinator)
         client.post(
-            reverse("analytics_chairperson:account_add_student_number"),
+            reverse("analytics_professor:pending_account_add"),
             {"student_number": "123"},
         )
         assert not PendingStudentRegistration.objects.filter(
@@ -391,12 +391,12 @@ class TestCoordinatorRoster:
         coordinator = User.objects.create_user(
             email="coordinator@test.edu",
             password="testpass123",
-            role=User.Role.CHAIRPERSON,
+            role=User.Role.PROFESSOR,
         )
         PendingStudentRegistration.objects.create(student_number="202400002")
         client.force_login(coordinator)
         response = client.post(
-            reverse("analytics_chairperson:account_add_student_number"),
+            reverse("analytics_professor:pending_account_add"),
             {"student_numbers": "202400001, 202400002\n202400003 bad"},
         )
         assert response.status_code == 302
@@ -447,6 +447,13 @@ class TestCorSubmissionGate:
             "year_level_id": None,
             "subject_ids": subject_ids,
             "rows": [],
+            "identity": {
+                "student_number": "202400001",
+                "first_name": "Ana",
+                "last_name": "Santos",
+                "full_name": "Ana Santos",
+                "section_label": "1M",
+            },
         }
 
     def test_irregular_signup_rejects_a_regular_cor(self):

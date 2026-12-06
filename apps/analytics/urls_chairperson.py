@@ -17,11 +17,6 @@ urlpatterns = [
         name="accounts",
     ),
     path(
-        "accounts/add-student-number/",
-        chairperson_users.ChairpersonAddStudentNumberView.as_view(),
-        name="account_add_student_number",
-    ),
-    path(
         "accounts/<int:pk>/approve/",
         chairperson_users.ChairpersonApproveUserView.as_view(),
         name="account_approve",

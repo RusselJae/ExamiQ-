@@ -48,8 +48,8 @@ def test_student_performance_donut_counts(
     assert by_key["sure_correct"]["value"] == 1
     assert by_key["guessing_incorrect"]["value"] == 1
     assert by_key["sure_correct"]["percent"] == 50.0
-    assert by_key["sure_correct"]["label"] == "Correct · Sure"
-    assert by_key["guessing_incorrect"]["label"] == "Incorrect · Guessing"
+    assert by_key["sure_correct"]["label"] == "Right & confident"
+    assert by_key["guessing_incorrect"]["label"] == "Wrong & unsure"
     assert donut["incorrect_total"] == 1
     assert donut["session_count"] == 1
     assert donut["percent_correct"] == 50.0
@@ -334,7 +334,7 @@ def test_professor_confidence_donut_spans_scope(
     assert by_key["sure_correct"]["value"] == 1
     assert by_key["guessing_incorrect"]["value"] == 1
     assert donut["incorrect_total"] == 1
-    assert by_key["guessing_incorrect"]["label"] == "Incorrect · Guessing"
+    assert by_key["guessing_incorrect"]["label"] == "Wrong & unsure"
     assert donut["session_count"] == 2
     assert donut["percent_correct"] == 50.0
     # Faculty view never links into the student area.
@@ -690,13 +690,13 @@ def test_donut_reports_calibration_status(
 
     donut = professor_confidence_donut(professor)
     assert donut["calibration_status"] == "overconfident"
-    assert "100% of wrong answers were rated Sure" in donut["calibration_detail"]
+    assert "100% of wrong answers were rated Confident" in donut["calibration_detail"]
 
-    # Right answers rated Guessing read as underconfidence instead.
+    # Right answers rated Unsure read as underconfidence instead.
     Answer.objects.filter(session=session).update(confidence=1)
     donut = professor_confidence_donut(professor)
     assert donut["calibration_status"] == "underconfident"
-    assert "right answers were rated Guessing" in donut["calibration_detail"]
+    assert "right answers were rated Unsure" in donut["calibration_detail"]
 
 
 @pytest.mark.django_db
@@ -1177,8 +1177,8 @@ def test_calibration_payload_explains_the_verdict(
     # One metric per rule driver plus the two remaining measures.
     assert len(calibration["metrics"]) == 4
     wrong_sure = calibration["metrics"][0]
-    assert wrong_sure["label"] == "Wrong answers rated Sure"
+    assert wrong_sure["label"] == "Wrong answers rated Confident"
     assert wrong_sure["value"] == 1
     assert wrong_sure["total"] == 1
     assert wrong_sure["percent"] == 100.0
-    assert "were rated Sure" in wrong_sure["sentence"]
+    assert "were rated Confident" in wrong_sure["sentence"]

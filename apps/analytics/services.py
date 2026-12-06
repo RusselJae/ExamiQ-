@@ -627,32 +627,32 @@ def _calibration_status(
     metrics = [
         {
             "key": "sure_incorrect",
-            "label": "Wrong answers rated Sure",
-            "sentence": "wrong answers were rated Sure",
+            "label": "Wrong answers rated Confident",
+            "sentence": "wrong answers were rated Confident",
             "value": sure_wrong,
             "total": incorrect_total,
             "percent": round(wrong_sure_pct, 1),
         },
         {
             "key": "guessing_correct",
-            "label": "Right answers rated Guessing",
-            "sentence": "right answers were rated Guessing",
+            "label": "Right answers rated Unsure",
+            "sentence": "right answers were rated Unsure",
             "value": guess_right,
             "total": correct_total,
             "percent": round(right_guess_pct, 1),
         },
         {
             "key": "sure_correct",
-            "label": "Right answers rated Sure",
-            "sentence": "right answers were rated Sure",
+            "label": "Right answers rated Confident",
+            "sentence": "right answers were rated Confident",
             "value": sure_right,
             "total": correct_total,
             "percent": round(right_sure_pct, 1),
         },
         {
             "key": "guessing_incorrect",
-            "label": "Wrong answers rated Guessing",
-            "sentence": "wrong answers were rated Guessing",
+            "label": "Wrong answers rated Unsure",
+            "sentence": "wrong answers were rated Unsure",
             "value": guess_wrong,
             "total": incorrect_total,
             "percent": round(wrong_guess_pct, 1),
@@ -663,24 +663,24 @@ def _calibration_status(
         status = "overconfident"
         label = "Overconfident"
         summary = (
-            "Most wrong answers were rated Sure — students feel certain about "
+            "Most wrong answers were rated Confident — students feel certain about "
             "answers that are actually wrong."
         )
         rule = (
             "Overconfident when at least half (50%) of the wrong answers were "
-            "rated Sure."
+            "rated Confident."
         )
         driver = "sure_incorrect"
     elif correct_total and right_guess_pct >= 50:
         status = "underconfident"
         label = "Underconfident"
         summary = (
-            "Most right answers were rated Guessing — students doubt answers "
+            "Most right answers were rated Unsure — students doubt answers "
             "they actually got right."
         )
         rule = (
             "Underconfident when at least half (50%) of the right answers were "
-            "rated Guessing."
+            "rated Unsure."
         )
         driver = "guessing_correct"
     else:
@@ -691,16 +691,16 @@ def _calibration_status(
             "mis-calibration to chase."
         )
         rule = (
-            "Overconfident needs 50%+ of wrong answers rated Sure; "
-            "Underconfident needs 50%+ of right answers rated Guessing. "
+            "Overconfident needs 50%+ of wrong answers rated Confident; "
+            "Underconfident needs 50%+ of right answers rated Unsure. "
             "Neither is met."
         )
         driver = ""
 
     detail = (
-        f"{wrong_sure_pct:g}% of wrong answers were rated Sure "
+        f"{wrong_sure_pct:g}% of wrong answers were rated Confident "
         f"({sure_wrong} of {incorrect_total}); "
-        f"{right_guess_pct:g}% of right answers were rated Guessing "
+        f"{right_guess_pct:g}% of right answers were rated Unsure "
         f"({guess_right} of {correct_total})."
     )
 
@@ -761,7 +761,7 @@ def student_performance_donut(
                 earliest = started
             if latest is None or started > latest:
                 latest = started
-        # Legacy mid-tier (3) folds into Guessing per product decision.
+        # Legacy mid-tier (3) folds into Unsure per product decision.
         is_sure = answer.confidence == CONFIDENCE_HIGH
         is_guessing = answer.confidence == CONFIDENCE_LOW or (
             not is_sure and answer.confidence is not None
@@ -786,22 +786,22 @@ def student_performance_donut(
     slices = [
         {
             "key": "sure_correct",
-            "label": "Correct · Sure",
+            "label": "Right & confident",
             "value": buckets["sure_correct"],
         },
         {
             "key": "guessing_correct",
-            "label": "Correct · Guessing",
+            "label": "Right but unsure",
             "value": buckets["guessing_correct"],
         },
         {
             "key": "sure_incorrect",
-            "label": "Incorrect · Sure",
+            "label": "Wrong but confident",
             "value": buckets["sure_incorrect"],
         },
         {
             "key": "guessing_incorrect",
-            "label": "Incorrect · Guessing",
+            "label": "Wrong & unsure",
             "value": buckets["guessing_incorrect"],
         },
     ]
@@ -825,24 +825,22 @@ def student_performance_donut(
     if not for_professor:
         if incorrect_total and sure_incorrect:
             review_url = reverse("analytics_student:mistakes") + "?confidence=high"
-            insight = (
-                f"{sure_of_incorrect_pct:g}% of your incorrect answers were rated Sure"
-            )
+            insight = f"{sure_of_incorrect_pct:g}% of your incorrect answers were rated Confident"
         elif incorrect_total:
             review_url = reverse("analytics_student:mistakes") + "?confidence=low"
             insight = (
                 f"{100.0 - sure_of_incorrect_pct:g}% of your incorrect answers "
-                "were rated Guessing"
+                "were rated Unsure"
             )
     elif incorrect_total and sure_incorrect:
         insight = (
             f"{sure_of_incorrect_pct:g}% of this student's incorrect answers "
-            "were rated Sure"
+            "were rated Confident"
         )
     elif incorrect_total:
         insight = (
             f"{100.0 - sure_of_incorrect_pct:g}% of this student's incorrect answers "
-            "were rated Guessing"
+            "were rated Unsure"
         )
 
     calibration = _calibration_status(buckets, correct_total, incorrect_total)
@@ -1348,14 +1346,16 @@ def _confidence_share_point(label: str, answers) -> dict:
 
 
 def build_confidence_insight(confidence_points: list[dict]) -> str:
-    """Short callout comparing Sure share vs correct % across sessions/buckets."""
+    """Short callout comparing Confident share vs correct % across sessions/buckets."""
     rated = [
         p
         for p in confidence_points
         if (p.get("sure", 0) + p.get("not_sure", 0) + p.get("guessing", 0)) > 0
     ]
     if not rated:
-        return "Rate Guessing or Sure after each question to unlock confidence trends."
+        return (
+            "Rate Unsure or Confident after each question to unlock confidence trends."
+        )
 
     ahead = [p for p in rated if p.get("sure", 0) > (p.get("correct_pct", 0) + 8)]
     latest = rated[-1]
@@ -1363,25 +1363,25 @@ def build_confidence_insight(confidence_points: list[dict]) -> str:
     correct = latest.get("correct_pct", 0)
     if abs(sure - correct) <= 5:
         return (
-            f"In your latest session they met: {sure:.0f}% Sure, "
+            f"In your latest session they met: {sure:.0f}% Confident, "
             f"{correct:.0f}% correct."
         )
     if ahead:
         peak = max(ahead, key=lambda p: p.get("sure", 0) - p.get("correct_pct", 0))
         return (
             "Your confidence ran ahead of your results for several sessions. "
-            f"Sure reached {peak.get('sure', 0):.0f}% while about "
+            f"Confident reached {peak.get('sure', 0):.0f}% while about "
             f"{peak.get('correct_pct', 0):.0f}% of your answers were correct. "
-            f"In your latest session: {sure:.0f}% Sure, {correct:.0f}% correct."
+            f"In your latest session: {sure:.0f}% Confident, {correct:.0f}% correct."
         )
     if sure + 8 < correct:
         return (
-            f"Your results ran ahead of your Sure ratings recently "
-            f"({correct:.0f}% correct vs {sure:.0f}% Sure). "
+            f"Your results ran ahead of your Confident ratings recently "
+            f"({correct:.0f}% correct vs {sure:.0f}% Confident). "
             "Trust the work you are already doing."
         )
     return (
-        f"Latest session: {sure:.0f}% Sure and {correct:.0f}% correct. "
+        f"Latest session: {sure:.0f}% Confident and {correct:.0f}% correct. "
         "Keep rating after each question to track calibration."
     )
 
@@ -1948,22 +1948,22 @@ def professor_confidence_donut(
     slices = [
         {
             "key": "sure_correct",
-            "label": "Correct · Sure",
+            "label": "Right & confident",
             "value": buckets["sure_correct"],
         },
         {
             "key": "guessing_correct",
-            "label": "Correct · Guessing",
+            "label": "Right but unsure",
             "value": buckets["guessing_correct"],
         },
         {
             "key": "sure_incorrect",
-            "label": "Incorrect · Sure",
+            "label": "Wrong but confident",
             "value": buckets["sure_incorrect"],
         },
         {
             "key": "guessing_incorrect",
-            "label": "Incorrect · Guessing",
+            "label": "Wrong & unsure",
             "value": buckets["guessing_incorrect"],
         },
     ]
@@ -1985,12 +1985,12 @@ def professor_confidence_donut(
     if incorrect_total and buckets["sure_incorrect"]:
         insight = (
             f"{sure_of_incorrect_pct:g}% of your students' incorrect answers "
-            "were rated Sure"
+            "were rated Confident"
         )
     elif incorrect_total:
         insight = (
             f"{100.0 - sure_of_incorrect_pct:g}% of your students' incorrect answers "
-            "were rated Guessing"
+            "were rated Unsure"
         )
     else:
         insight = ""
@@ -2511,10 +2511,10 @@ def _confidence_label_short(avg_confidence: float | None) -> str:
         return "—"
     rounded = round(avg_confidence)
     if rounded <= 2:
-        return "Guessing"
+        return "Unsure"
     if rounded <= 4:
-        return "Guessing"
-    return "Sure"
+        return "Unsure"
+    return "Confident"
 
 
 def _session_review_status_label(accuracy: float) -> str:

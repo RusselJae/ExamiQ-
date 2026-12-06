@@ -27,6 +27,16 @@ urlpatterns = [
     # Override allauth sign-in/sign-up so a pending login-by-code stage does not
     # bounce every GET back to the verification-code screen.
     path("accounts/login/", ExamiQLoginView.as_view(), name="account_login"),
+    path(
+        "accounts/student/login/",
+        ExamiQLoginView.as_view(role_hint="student"),
+        name="account_student_login",
+    ),
+    path(
+        "accounts/faculty/login/",
+        ExamiQLoginView.as_view(role_hint="faculty"),
+        name="account_faculty_login",
+    ),
     # Override the sign-in code screen so a failed email delivery shows a
     # message instead of an Internal Server Error.
     path(

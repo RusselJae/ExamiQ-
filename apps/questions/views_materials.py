@@ -778,6 +778,10 @@ class MaterialDetailView(ProfessorCourseMixin, View):
             return self._modal_redirect(request, course_pk, pk, subject_pk)
 
         pages, extraction_error = _extract_upload_pages(uploaded)
+        relevance_error = _relevance_rejection(document.subject, pages)
+        if relevance_error:
+            messages.error(request, relevance_error)
+            return self._modal_redirect(request, course_pk, pk, subject_pk)
         title = document.display_title
         original_description = document.description
 

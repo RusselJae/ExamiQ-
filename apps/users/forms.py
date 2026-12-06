@@ -141,6 +141,9 @@ class ExamiQLoginForm(LoginForm):
             self.fields["password"].widget.attrs.setdefault(
                 "placeholder", "Your password"
             )
+        for field in self.fields.values():
+            if field.required:
+                field.widget.attrs["required_star"] = "1"
 
 
 class ExamiQResetPasswordForm(ResetPasswordForm):
@@ -230,6 +233,7 @@ class ExamiQSignupForm(SignupForm):
     first_name = forms.CharField(
         max_length=100,
         label="First name",
+        required=False,
         widget=forms.TextInput(
             attrs={
                 "class": "auth-field__input",
@@ -242,6 +246,7 @@ class ExamiQSignupForm(SignupForm):
     last_name = forms.CharField(
         max_length=100,
         label="Last name",
+        required=False,
         widget=forms.TextInput(
             attrs={
                 "class": "auth-field__input",
@@ -279,7 +284,7 @@ class ExamiQSignupForm(SignupForm):
     student_number = forms.CharField(
         max_length=9,
         required=False,
-        label="Student number",
+        label="Pending account (student number)",
         widget=forms.TextInput(
             attrs={
                 "class": "auth-field__input",
@@ -341,7 +346,7 @@ class ExamiQSignupForm(SignupForm):
     cor_upload = forms.FileField(
         required=False,
         label="Certificate of Registration",
-        help_text="Required for irregular students: upload your COR as a PDF or photo.",
+        help_text="Required for every student. Upload a PDF or photo; we read it automatically.",
         widget=forms.ClearableFileInput(
             attrs={
                 "class": "auth-field__input",
@@ -353,17 +358,13 @@ class ExamiQSignupForm(SignupForm):
 
     is_irregular = forms.BooleanField(
         required=False,
-        label="I am an irregular student",
-        widget=forms.CheckboxInput(
-            attrs={
-                "class": "form-checkbox",
-                "data-toggle": "#irregular-fields",
-            }
-        ),
+        label="Student type (detected from COR)",
+        widget=forms.HiddenInput(),
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, request=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.request = request
         _style_auth_fields(self)
         for name in ("email", "password1", "password2"):
             if name in self.fields:
@@ -379,6 +380,14 @@ class ExamiQSignupForm(SignupForm):
             self.fields["password2"].widget.attrs.setdefault(
                 "placeholder", "Re-enter password"
             )
+
+        self._mark_required_fields()
+
+        # These values come from the automatically analyzed COR, never from a
+        # manual selection on the signup form.
+        self.fields["year_level"].widget = forms.HiddenInput()
+        self.fields["section"].widget = forms.HiddenInput()
+        self.fields["courses"].widget = forms.MultipleHiddenInput()
 
         self.fields["year_level"].queryset = YearLevel.objects.order_by("order")
         self.fields["section"].queryset = (
@@ -397,6 +406,26 @@ class ExamiQSignupForm(SignupForm):
             .select_related("year_level")
             .order_by("year_level__order", "semester", "code")
         )
+
+    def _mark_required_fields(self) -> None:
+        """Flag fields that should display a red required asterisk."""
+        for name, field in self.fields.items():
+            if field.required or name in {
+                "first_name",
+                "last_name",
+                "student_number",
+                "cor_upload",
+            }:
+                field.widget.attrs["required_star"] = "1"
+
+    def _cor_bundle(self) -> dict:
+        """Server-side COR analysis bundle for the uploaded file."""
+        from apps.users.cor_services import COR_SESSION_KEY
+
+        if self.request is None:
+            return {}
+        bundle = self.request.session.get(COR_SESSION_KEY)
+        return bundle if isinstance(bundle, dict) else {}
 
     def clean_first_name(self):
         from apps.users.name_validation import clean_person_name
@@ -479,29 +508,10 @@ class ExamiQSignupForm(SignupForm):
     def clean(self):
         cleaned = super().clean()
         role = cleaned.get("role", User.Role.STUDENT)
-        is_irregular = cleaned.get("is_irregular", False)
-        if role == User.Role.STUDENT:
-            student_number = cleaned.get("student_number")
-            if (
-                student_number
-                and User.objects.filter(student_number=student_number).exists()
-            ):
-                self.add_error(
-                    "student_number", "This student number is already registered."
-                )
-            elif student_number and not _has_pending_registration(student_number):
-                self.add_error(
-                    "student_number",
-                    "Your student number is not registered yet. Ask your program "
-                    "coordinator to add it first, then sign up.",
-                )
-            elif student_number:
-                self._validate_registered_student_type(student_number, is_irregular)
-        year_level = cleaned.get("year_level")
-        section = cleaned.get("section")
-        courses = cleaned.get("courses")
         cor_file = cleaned.get("cor_upload")
         if role == User.Role.STUDENT:
+            from apps.users.name_validation import clean_person_name
+
             if isinstance(cor_file, UploadFile) and cor_file:
                 content_type = (cor_file.content_type or "").lower()
                 allowed = {
@@ -519,34 +529,137 @@ class ExamiQSignupForm(SignupForm):
                     self.add_error(
                         "cor_upload", "Upload the COR as a PDF, PNG, JPG, or WebP."
                     )
-            if is_irregular:
-                if not courses:
-                    self.add_error("courses", "Select at least one course.")
-                if not cor_file:
+            if not cor_file:
+                self.add_error(
+                    "cor_upload",
+                    "Your COR is required. Upload it and wait for automatic analysis.",
+                )
+
+            bundle = self._cor_bundle()
+            if cor_file and not bundle:
+                self.add_error(
+                    "cor_upload",
+                    "We have not analyzed that COR yet. Wait for the automatic check to finish.",
+                )
+            elif bundle:
+                identity = bundle.get("identity") or {}
+                for key, label in (
+                    ("first_name", "First name"),
+                    ("last_name", "Last name"),
+                    ("middle_name", "Middle name"),
+                    ("suffix", "Suffix"),
+                ):
+                    value = str(identity.get(key) or "").strip()
+                    if key == "suffix":
+                        value = value.rstrip(".")
+                    if key in {"first_name", "last_name"} and not value:
+                        self.add_error(
+                            "cor_upload",
+                            "We could not read the student's full name on that COR.",
+                        )
+                        continue
+                    try:
+                        cleaned[key] = clean_person_name(
+                            value,
+                            field_label=label,
+                            required=key in {"first_name", "last_name"},
+                        )
+                    except forms.ValidationError as exc:
+                        self.add_error("cor_upload", exc.messages[0])
+                    if key == "suffix" and value:
+                        cleaned[key] = str(identity.get("suffix") or "").strip()
+
+                detected_number = str(identity.get("student_number") or "").strip()
+                if not detected_number:
                     self.add_error(
                         "cor_upload",
-                        "Your COR is required for irregular registration.",
-                    )
-            else:
-                if not year_level:
-                    self.add_error("year_level", "Year level is required.")
-                if not section:
-                    self.add_error("section", "Section is required.")
-                elif year_level is not None and section.year_level_id != year_level.pk:
-                    self.add_error(
-                        "section",
-                        "Select a valid choice. That section is not for the "
-                        "selected year level.",
+                        "We could not read a 9-digit student number on that COR.",
                     )
                 else:
+                    cleaned["student_number"] = detected_number
+
+                detected_type = bundle.get("cor_type")
+                if detected_type not in {"regular", "irregular"}:
+                    self.add_error(
+                        "cor_upload",
+                        "We could not tell whether this is a regular or irregular "
+                        "student from the COR. Upload a clearer copy.",
+                    )
+                else:
+                    cleaned["is_irregular"] = detected_type == "irregular"
+
+                year_level = YearLevel.objects.filter(
+                    pk=bundle.get("year_level_id")
+                ).first()
+                if year_level is None:
+                    self.add_error(
+                        "cor_upload",
+                        "We could not identify the year level on that COR. "
+                        "Upload a clearer copy.",
+                    )
+                else:
+                    cleaned["year_level"] = year_level
+
+                detected_courses = list(
+                    Subject.objects.filter(pk__in=bundle.get("subject_ids") or [])
+                )
+                if not detected_courses:
+                    self.add_error(
+                        "cor_upload",
+                        "No courses on that COR matched the Bachelor of Secondary "
+                        "Education major in Mathematics curriculum.",
+                    )
+                cleaned["courses"] = detected_courses
+
+                if cleaned.get("is_irregular"):
+                    cleaned["section"] = None
+                    self._validate_faculty_selections(cleaned)
+                elif year_level is not None:
                     from apps.users.section_services import validate_section_capacity
 
-                    try:
-                        validate_section_capacity(section)
-                    except forms.ValidationError as exc:
-                        self.add_error("section", exc)
-            if is_irregular:
-                self._validate_faculty_selections(cleaned)
+                    section_label = str(identity.get("section_label") or "").strip()
+                    section = (
+                        ProgramSection.objects.filter(
+                            program__slug=User.HomeDegreeProgram.BSED_MATH,
+                            year_level=year_level,
+                            academic_year=get_current_academic_year(),
+                            is_active=True,
+                            label=section_label,
+                        ).first()
+                        if section_label
+                        else None
+                    )
+                    if section is None:
+                        self.add_error(
+                            "cor_upload",
+                            "We could not match the section printed on your COR "
+                            "to an active section. Ask your coordinator to create it.",
+                        )
+                    else:
+                        cleaned["section"] = section
+                        try:
+                            validate_section_capacity(section)
+                        except forms.ValidationError as exc:
+                            self.add_error("cor_upload", exc)
+
+            student_number = cleaned.get("student_number")
+            if student_number:
+                if User.objects.filter(student_number=student_number).exists():
+                    self.add_error(
+                        "cor_upload",
+                        "That student number is already registered. "
+                        "Check the COR or contact your faculty member.",
+                    )
+                elif not _has_pending_registration(student_number):
+                    self.add_error(
+                        "cor_upload",
+                        "That student number is not in the pending accounts list. "
+                        "Ask your faculty member to add it before registering.",
+                    )
+                else:
+                    self._validate_registered_student_type(
+                        student_number, cleaned.get("is_irregular", False)
+                    )
         return cleaned
 
     def _validate_registered_student_type(self, student_number, is_irregular) -> None:
@@ -564,9 +677,9 @@ class ExamiQSignupForm(SignupForm):
             return
         registered = "Irregular" if entry.is_irregular else "Regular"
         self.add_error(
-            "is_irregular",
-            f"Your program coordinator registered this student number as "
-            f"{registered}. Select {registered} as your student type to continue.",
+            "cor_upload",
+            f"Your pending account was registered as {registered}, but the COR "
+            f"shows a different student type. Ask faculty to correct it.",
         )
 
     def _scope_subject_ids(self, cleaned) -> list[int]:

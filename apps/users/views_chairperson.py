@@ -140,17 +140,13 @@ class ChairpersonAccountListView(ChairpersonRequiredMixin, ListView):
             .filter(approval_status=User.ApprovalStatus.PENDING)
             .count()
         )
-        context["roster_entries"] = PendingStudentRegistration.objects.filter(
-            claimed_by__isnull=True
-        ).order_by("-created_at")
         tab = self.request.GET.get("tab", "faculty")
-        if tab not in {"faculty", "students", "numbers"}:
+        if tab not in {"faculty", "students"}:
             tab = "faculty"
         context["accounts_tab"] = tab
         context["accounts_tab_label"] = {
             "faculty": "Faculty",
             "students": "Students",
-            "numbers": "Student numbers",
         }[tab]
         return context
 

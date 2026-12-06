@@ -122,6 +122,52 @@ class TestFacultyCreateQuestion:
 
         assert response.status_code == 200
 
+    def test_bulk_deactivate_and_reactivate_selected_questions(
+        self, client, professor, course, topic
+    ):
+        first = Question.objects.create(
+            topic=topic,
+            stem="Bulk deactivation question one",
+            difficulty=Question.Difficulty.EASY,
+            question_type=Question.QuestionType.MCQ,
+            status=Question.Status.APPROVED,
+            is_active=True,
+        )
+        second = Question.objects.create(
+            topic=topic,
+            stem="Bulk deactivation question two",
+            difficulty=Question.Difficulty.MEDIUM,
+            question_type=Question.QuestionType.MCQ,
+            status=Question.Status.APPROVED,
+            is_active=True,
+        )
+        client.force_login(professor)
+        url = reverse(
+            "analytics_professor:question_bulk_toggle_active",
+            kwargs={"course_pk": course.pk},
+        )
+
+        response = client.post(
+            url,
+            {
+                "question_ids": [str(first.pk), str(second.pk)],
+                "bulk_action": "deactivate",
+            },
+        )
+        assert response.status_code == 302
+        first.refresh_from_db()
+        second.refresh_from_db()
+        assert first.is_active is False
+        assert second.is_active is False
+
+        response = client.post(
+            url,
+            {"question_ids": [str(first.pk)], "bulk_action": "reactivate"},
+        )
+        assert response.status_code == 302
+        first.refresh_from_db()
+        assert first.is_active is True
+
     def test_recently_added_pill_filters_to_the_last_seven_days(
         self, client, professor, course, topic
     ):

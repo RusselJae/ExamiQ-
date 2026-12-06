@@ -4,9 +4,9 @@ register = template.Library()
 
 CONFIDENCE_LABELS = {
     None: "No ratings",
-    1: "Guessing",
-    3: "Guessing",  # legacy mid-tier
-    5: "Sure",
+    1: "Unsure",
+    3: "Unsure",  # legacy mid-tier
+    5: "Confident",
 }
 
 DIFFICULTY_LABELS = {

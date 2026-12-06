@@ -417,6 +417,47 @@ class TestMultiSubjectQueue:
         )
         assert len(codes) == 13
 
+    def test_auto_difficulty_mixes_levels_and_defaults_to_auto(
+        self, student, bsed_program, year_level
+    ):
+        make_bsed_student(student, bsed_program=bsed_program)
+        subject = Subject.objects.create(
+            program=bsed_program,
+            code="AUTO-101",
+            name="Auto Difficulty Subject",
+            year_level=year_level,
+            semester=1,
+        )
+        topic = Topic.objects.create(subject=subject, name="Auto Topic")
+        for level in (
+            Question.Difficulty.EASY,
+            Question.Difficulty.MEDIUM,
+            Question.Difficulty.HARD,
+        ):
+            for i in range(3):
+                q = Question.objects.create(
+                    topic=topic,
+                    difficulty=level,
+                    question_type=Question.QuestionType.MCQ,
+                    stem=f"{level} question {i}",
+                    status=Question.Status.APPROVED,
+                )
+                QuestionChoice.objects.create(
+                    question=q, label="A", text="ok", is_correct=True
+                )
+                QuestionChoice.objects.create(
+                    question=q, label="B", text="no", is_correct=False
+                )
+
+        form = ReviewSetupForm(student=student)
+        assert form.fields["difficulty"].initial == "auto"
+
+        target = build_multi_subject_exam_target(
+            student, [subject], "auto", questions_per_subject=3
+        )
+        assert target["question_count"] == 3
+        assert target["difficulty"] in Question.Difficulty.values
+
     def test_queue_includes_ids_from_each_subject(
         self, student, bsed_program, year_level
     ):

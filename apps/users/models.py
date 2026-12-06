@@ -567,9 +567,15 @@ class PendingStudentRegistration(models.Model):
     """
 
     student_number = models.CharField(max_length=9, unique=True)
+    student_name = models.CharField(
+        max_length=200,
+        blank=True,
+        default="",
+        help_text="Student name recorded by faculty when the pending account is added.",
+    )
     is_irregular = models.BooleanField(
         default=False,
-        help_text="Student type set by the coordinator when registering the number.",
+        help_text="Student type recorded by faculty when registering the number.",
     )
     claimed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -589,12 +595,15 @@ class PendingStudentRegistration(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Pending Student Registration"
-        verbose_name_plural = "Pending Student Registrations"
+        verbose_name = "Pending Account"
+        verbose_name_plural = "Pending Accounts"
         ordering = ["student_number"]
 
     def __str__(self) -> str:
-        return f"{self.student_number} (unclaimed)"
+        label = f"{self.student_number}"
+        if self.student_name:
+            label = f"{self.student_name} ({label})"
+        return f"{label} (pending)"
 
 
 class CorUpload(models.Model):

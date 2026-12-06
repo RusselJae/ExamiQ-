@@ -175,9 +175,9 @@ class MistakeListView(StudentRequiredMixin, ListView):
                         "choices": [
                             ("none", "No Confidence"),
                             ("none", "No ratings"),
-                            ("low", "Guessing"),
-                            ("average", "Guessing"),
-                            ("high", "Sure"),
+                            ("low", "Unsure"),
+                            ("average", "Unsure"),
+                            ("high", "Confident"),
                         ],
                     },
                     *STANDARD_DATE_SORT_FILTER_SPECS,

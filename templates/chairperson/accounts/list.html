@@ -20,62 +20,8 @@
     <a href="?tab=students" role="tab"
        class="coord-tab{% if accounts_tab == 'students' %} is-active{% endif %}"
        aria-selected="{% if accounts_tab == 'students' %}true{% else %}false{% endif %}">Students</a>
-    <a href="?tab=numbers" role="tab"
-       class="coord-tab{% if accounts_tab == 'numbers' %} is-active{% endif %}"
-       aria-selected="{% if accounts_tab == 'numbers' %}true{% else %}false{% endif %}">Student numbers{% if roster_entries %} <span class="coord-tab__count">{{ roster_entries|length }}</span>{% endif %}</a>
 </div>
 
-{% if accounts_tab == 'numbers' %}
-<div class="coord-panel__toolbar">
-    <div class="filter-bar">
-        <div class="filter-bar__search-row">
-            <div class="filter-bar__search-box">
-                <svg class="filter-bar__search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z"/></svg>
-                <input type="search"
-                       id="roster-search"
-                       class="filter-bar__input filter-bar__input--search"
-                       placeholder="Search student number"
-                       aria-label="Search student numbers"
-                       autocomplete="off">
-            </div>
-        </div>
-    </div>
-</div>
-{% if roster_entries %}
-<div class="coord-roster-block">
-    <h2 class="coord-roster-heading">
-        Student numbers without an account yet
-        <span>· {{ roster_entries|length }}</span>
-    </h2>
-    <p class="coord-roster-note">Registered numbers stay here until the student signs up with that number.</p>
-    <div class="coord-table-wrap">
-        <table class="data-table w-full coord-table--singleline" id="roster-table">
-            <thead>
-                <tr>
-                    <th>Student number</th>
-                    <th>Type</th>
-                    <th>Added</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for entry in roster_entries %}
-                <tr data-roster-number="{{ entry.student_number }}" data-roster-type="{% if entry.is_irregular %}irregular{% else %}regular{% endif %}">
-                    <td><span class="account-id-pill">{{ entry.student_number }}</span></td>
-                    <td>{% if entry.is_irregular %}<span class="profile-pill">Irregular</span>{% else %}<span class="profile-pill">Regular</span>{% endif %}</td>
-                    <td class="text-examiq-slate">{{ entry.created_at|date:"M j, Y" }}</td>
-                    <td><span class="profile-pill">Waiting for signup</span></td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        <p id="roster-empty-filter" class="hidden text-center text-sm text-examiq-slate py-6">No student numbers match your search.</p>
-    </div>
-</div>
-{% else %}
-{% include "components/empty_state.html" with compact=True title="No waiting numbers" body="Add a student account from the Students tab to register a number first; it disappears here once the student signs up." %}
-{% endif %}
-{% else %}
 <div class="coord-panel__toolbar">
     <form method="get" class="filter-bar" data-filter-bar role="search">
         <input type="hidden" name="tab" value="{{ accounts_tab }}">
@@ -124,9 +70,6 @@
             </div>
         </div>
     </form>
-    {% if accounts_tab == 'students' %}
-    <button type="button" class="btn-primary btn-primary-sm" data-open-roster-dialog>Add account</button>
-    {% endif %}
 </div>
 
 <div class="coord-table-wrap coord-table-wrap--actions">
@@ -292,56 +235,11 @@
     {% endif %}
 </div>
 {% endif %}
-{% endif %}
 </div>
 
-<dialog class="coord-dialog" id="add-roster-dialog" aria-labelledby="add-roster-title">
-    <div class="coord-dialog__head">
-        <h2 class="coord-dialog__title" id="add-roster-title">Add student account</h2>
-        <button type="button" class="coord-dialog__close" data-close-roster-dialog aria-label="Close">✕</button>
-    </div>
-    <div class="coord-dialog__body">
-        <form method="post"
-              action="{% url 'analytics_chairperson:account_add_student_number' %}"
-              class="mt-4">
-            {% csrf_token %}
-            <p class="text-sm text-examiq-slate mb-3">Register the student number first. The student completes the account when they sign up.</p>
-            <fieldset class="roster-type">
-                <legend class="roster-type__legend">Student type</legend>
-                <label class="roster-type__option">
-                    <input type="radio" name="student_type" value="regular" checked>
-                    <span>Regular</span>
-                </label>
-                <label class="roster-type__option">
-                    <input type="radio" name="student_type" value="irregular">
-                    <span>Irregular</span>
-                </label>
-            </fieldset>
-            <label class="block text-xs font-medium text-examiq-slate mb-1" for="roster-student-number">Student number (9 digits)</label>
-            <input type="text"
-                   name="student_number"
-                   id="roster-student-number"
-                   inputmode="numeric"
-                   maxlength="9"
-                   placeholder="e.g. 202400001"
-                   class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-examiq-navy focus:border-examiq-green outline-none">
-            <label class="block text-xs font-medium text-examiq-slate mb-1 mt-4" for="roster-student-numbers">Or paste many numbers (bulk)</label>
-            <textarea name="student_numbers"
-                      id="roster-student-numbers"
-                      rows="4"
-                      placeholder="202400001&#10;202400002, 202400003"
-                      class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-examiq-navy focus:border-examiq-green outline-none"></textarea>
-            <div class="coord-dialog__actions">
-                <button type="button" class="btn-secondary btn-primary-sm" data-close-roster-dialog>Cancel</button>
-                <button type="submit" class="btn-primary btn-primary-sm">Add student number</button>
-            </div>
-        </form>
-    </div>
-</dialog>
 {% endblock %}
 
 {% block extra_js %}
 <script src="{% static 'js/course-dialog.js' %}"></script>
 <script src="{% static 'js/account-courses-dialog.js' %}"></script>
-<script src="{% static 'js/account-numbers-filter.js' %}"></script>
 {% endblock %}

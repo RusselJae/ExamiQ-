@@ -48,10 +48,10 @@
             <div class="student-confidence-card__popover" id="student-detail-donut-info" data-confidence-info hidden>
                 <p class="student-confidence-card__popover-title">How to read this chart</p>
                 <ul class="student-confidence-card__popover-list">
-                    <li><strong>Guessing</strong> — the student rated the answer as Guessing.</li>
-                    <li><strong>Sure</strong> — the student rated the answer as Sure.</li>
+                    <li><strong>Unsure</strong> — the student rated the answer as Unsure.</li>
+                    <li><strong>Confident</strong> — the student rated the answer as Confident.</li>
                     <li><strong>Correct / Incorrect</strong> — whether the answer scored right.</li>
-                    <li><strong>Sure &amp; incorrect</strong> — the misconception to target first.</li>
+                    <li><strong>Confident &amp; wrong</strong> — the misconception to target first.</li>
                 </ul>
             </div>
         </div>
@@ -118,8 +118,8 @@
             <p class="text-xs text-examiq-slate">{{ summary.sessions_completed }} session{{ summary.sessions_completed|pluralize }}</p>
         </div>
         <div class="confidence-legend" aria-label="Confidence colors">
-            <span class="confidence-legend__item"><i class="confidence-legend__swatch confidence-legend__swatch--low"></i> Guessing</span>
-            <span class="confidence-legend__item"><i class="confidence-legend__swatch confidence-legend__swatch--high"></i> Sure</span>
+            <span class="confidence-legend__item"><i class="confidence-legend__swatch confidence-legend__swatch--low"></i> Unsure</span>
+            <span class="confidence-legend__item"><i class="confidence-legend__swatch confidence-legend__swatch--high"></i> Confident</span>
         </div>
     </div>
     {% if summary.session_history_rows %}

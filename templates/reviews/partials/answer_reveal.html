@@ -28,12 +28,19 @@
             <div class="exam-meta-chips">
                 <span class="exam-topic-chip">{{ question.topic.subject.name }}</span>
                 <span class="exam-type-badge">{{ question.get_question_type_display }}</span>
+                {% include "components/difficulty_pill.html" with difficulty=question.difficulty %}
+                {% include "components/validation_source_badge.html" %}
             </div>
             <span class="exam-reveal-status {% if answer.is_correct %}exam-reveal-status--correct{% elif answer.timed_out %}exam-reveal-status--timeout{% else %}exam-reveal-status--incorrect{% endif %}">
                 {% if answer.is_correct %}Correct{% elif answer.timed_out %}Timed out{% else %}Incorrect{% endif %}
             </span>
         </div>
     </header>
+
+    <details class="exam-difficulty-note">
+        <summary>Why this is a {{ question.get_difficulty_display }} question</summary>
+        <p>{{ difficulty_explanation }}</p>
+    </details>
 
     <div class="exam-stem examiq-math-block">
         {{ question.stem|linebreaks }}

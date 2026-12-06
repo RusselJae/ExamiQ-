@@ -60,6 +60,13 @@ class ClearPendingLoginCodeMixin:
 class ExamiQLoginView(ClearPendingLoginCodeMixin, allauth_views.LoginView):
     """Sign-in page that always renders, even mid sign-in-code stage."""
 
+    role_hint = ""
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["role_hint"] = self.role_hint
+        return context
+
     def dispatch(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
         if request.method == "GET":
             from apps.users.otp_services import maybe_cleanup_abandoned_signups
@@ -104,6 +111,11 @@ class ExamiQSignupView(ClearPendingLoginCodeMixin, allauth_views.SignupView):
 
     form_class = ExamiQSignupForm
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["request"] = self.request
+        return kwargs
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         from apps.questions.models import Subject, YearLevel
@@ -146,21 +158,29 @@ class ExamiQSignupView(ClearPendingLoginCodeMixin, allauth_views.SignupView):
         return context
 
     def form_valid(self, form):
-        """Analyze-gate irregular signups; regular signups need no COR."""
-        cleaned = form.cleaned_data
-        if cleaned.get("is_irregular"):
-            from apps.users.cor_services import verify_cor_submission
+        """Every signup is gated on the automatically analyzed COR."""
+        from apps.users.cor_services import verify_cor_submission
 
-            error = verify_cor_submission(
-                self.request,
-                cleaned.get("cor_upload"),
-                is_irregular=True,
-                year_level_id=None,
-                course_ids=[c.pk for c in (cleaned.get("courses") or [])],
-            )
-            if error:
-                form.add_error("cor_upload", error)
-                return self.form_invalid(form)
+        cleaned = form.cleaned_data
+        error = verify_cor_submission(
+            self.request,
+            cleaned.get("cor_upload"),
+            is_irregular=bool(cleaned.get("is_irregular")),
+            year_level_id=getattr(cleaned.get("year_level"), "pk", None),
+            course_ids=[c.pk for c in (cleaned.get("courses") or [])],
+        )
+        if not error:
+            from apps.users.cor_services import COR_SESSION_KEY
+
+            bundle = self.request.session.get(COR_SESSION_KEY) or {}
+            identity = bundle.get("identity") or {}
+            if (identity.get("student_number") or "") != (
+                cleaned.get("student_number") or ""
+            ):
+                error = "The student number on your COR does not match your account. Upload the correct COR."
+        if error:
+            form.add_error("cor_upload", error)
+            return self.form_invalid(form)
         return super().form_valid(form)
 
 

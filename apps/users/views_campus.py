@@ -160,6 +160,15 @@ class CampusDashboardView(CampusAdminRequiredMixin, TemplateView):
             s for s in sections if s.remaining_slots <= 5 and not s.is_full
         ]
         context["sections_full"] = [s for s in sections if s.is_full]
+        for prefix, count in (
+            ("student", context["student_count"]),
+            ("professor", context["professor_count"]),
+            ("section", context["section_count"]),
+            ("pending", context["pending_count"]),
+        ):
+            dot_count = min(count, 12)
+            context[f"{prefix}_dots"] = list(range(dot_count))
+            context[f"{prefix}_dots_extra"] = max(count - dot_count, 0)
         context["current_academic_year"] = get_current_academic_year()
         context["current_term"] = AcademicTerm.get_current()
         context["recent_activity"] = _campus_recent_activity(self.request.user)

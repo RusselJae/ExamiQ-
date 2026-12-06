@@ -22,6 +22,7 @@ FORM_MULTISELECT_CLASS = (
 )
 
 PILOT_DIFFICULTY_CHOICES = [
+    ("auto", "AI decides"),
     (Question.Difficulty.EASY, "Beginner"),
     (Question.Difficulty.MEDIUM, "Intermediate"),
     (Question.Difficulty.HARD, "Advanced"),
@@ -67,7 +68,7 @@ class ReviewSetupForm(forms.Form):
     difficulty = forms.ChoiceField(
         choices=PILOT_DIFFICULTY_CHOICES,
         label="Difficulty",
-        initial=Question.Difficulty.EASY,
+        initial="auto",
         widget=forms.Select(
             attrs={"class": FORM_INPUT_CLASS, "id": "id_setup_difficulty"}
         ),
@@ -76,6 +77,7 @@ class ReviewSetupForm(forms.Form):
         min_value=0,
         max_value=120,
         initial=15,
+        required=False,
         label="Seconds per question",
         help_text="How long you get on each question (10–120 seconds), or 0 for no timer.",
         widget=forms.NumberInput(
@@ -226,7 +228,7 @@ class ReviewSetupForm(forms.Form):
         if len(subjects) < MIN_EXAM_SUBJECTS:
             raise forms.ValidationError(
                 "No approved questions are available for the selected course "
-                "subjects at this difficulty and question type."
+                "subjects and question type."
             )
 
         # Faculty-configured timers override any client-posted value.
@@ -261,10 +263,10 @@ class ReviewSetupForm(forms.Form):
 
 
 class AnswerForm(forms.Form):
-    # Guessing / Sure map onto the stored 1 / 5 scale (mid-tier removed).
+    # Unsure / Confident map onto the stored 1 / 5 scale (mid-tier removed).
     CONFIDENCE_CHOICES = [
-        (1, "Guessing"),
-        (5, "Sure"),
+        (1, "Unsure"),
+        (5, "Confident"),
     ]
     TRUE_FALSE_CHOICES = [("True", "True"), ("False", "False")]
 

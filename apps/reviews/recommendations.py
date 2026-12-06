@@ -100,7 +100,7 @@ def build_session_summary(session: ReviewSession) -> dict:
         "pace_insight_title": pace_insight_title,
         "pace_insight_body": pace_insight_body,
         "estimated_confidence_subtext": (
-            "Based on your Guessing / Sure ratings." if total else "No answers yet."
+            "Based on your Unsure / Confident ratings." if total else "No answers yet."
         ),
         "calibration_gap": calibration_gap,
         "calibration_matrix": matrix,
@@ -147,7 +147,7 @@ def get_session_review_recommendations(
         reason = f"{missed} of {total} missed in this exam."
         if sure_missed:
             marked_label = "was" if sure_missed == 1 else "were"
-            reason += f" {sure_missed} {marked_label} marked Sure."
+            reason += f" {sure_missed} {marked_label} marked Confident."
         recommendations.append(
             {
                 "topic_id": row["question__topic_id"],

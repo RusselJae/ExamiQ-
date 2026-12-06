@@ -422,14 +422,15 @@ def build_multi_subject_exam_target(
             weak.append(subject.code)
     if weak:
         codes = ", ".join(weak)
+        difficulty_note = "" if difficulty == "auto" else " at this difficulty"
         if type_label:
             raise ValueError(
-                f"No approved {type_label} questions at this difficulty for: {codes}. "
-                "Try another difficulty or other question types."
+                f"No approved {type_label} questions{difficulty_note} for: {codes}. "
+                "Try other question types."
             )
         raise ValueError(
-            f"No approved questions at this difficulty for: {codes}. "
-            "Try another difficulty."
+            f"No approved questions{difficulty_note} for: {codes}. "
+            "Ask faculty to publish more questions."
         )
 
     avail = [
@@ -499,6 +500,18 @@ def build_multi_subject_exam_target(
 
     random.shuffle(queue)
 
+    resolved_difficulty = difficulty
+    if difficulty == "auto" and queue:
+        from collections import Counter
+
+        picked = list(
+            Question.objects.filter(pk__in=queue).values_list("difficulty", flat=True)
+        )
+        counts = Counter(picked)
+        resolved_difficulty = (
+            counts.most_common(1)[0][0] if counts else Question.Difficulty.MEDIUM
+        )
+
     first_subject = subject_list[0]
     course = course_for_subject(first_subject)
     if seconds_per_question is not None:
@@ -519,7 +532,7 @@ def build_multi_subject_exam_target(
     return {
         "topic": primary_topic,
         "subjects": subject_list,
-        "difficulty": difficulty,
+        "difficulty": resolved_difficulty,
         "question_types": types,
         "course": course,
         "question_queue": queue,

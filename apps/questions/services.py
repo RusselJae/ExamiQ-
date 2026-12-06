@@ -42,10 +42,11 @@ def count_available_questions(
 
     qs = Question.objects.filter(
         topic=topic,
-        difficulty=difficulty,
         is_active=True,
         status=Question.Status.APPROVED,
     )
+    if difficulty and difficulty != "auto":
+        qs = qs.filter(difficulty=difficulty)
     if question_type:
         qs = qs.filter(question_type=question_type)
     return qs.count()
@@ -66,10 +67,11 @@ def count_available_questions_for_subject(
         types = [question_type]
     qs = Question.objects.filter(
         topic__subject=subject,
-        difficulty=difficulty,
         is_active=True,
         status=Question.Status.APPROVED,
     )
+    if difficulty and difficulty != "auto":
+        qs = qs.filter(difficulty=difficulty)
     if types:
         qs = qs.filter(question_type__in=types)
     return qs.count()
@@ -93,10 +95,11 @@ def question_ids_for_subject(
         types = [question_type]
     qs = Question.objects.filter(
         topic__subject=subject,
-        difficulty=difficulty,
         is_active=True,
         status=Question.Status.APPROVED,
     )
+    if difficulty and difficulty != "auto":
+        qs = qs.filter(difficulty=difficulty)
     if types:
         qs = qs.filter(question_type__in=types)
     ids = list(qs.values_list("pk", flat=True))

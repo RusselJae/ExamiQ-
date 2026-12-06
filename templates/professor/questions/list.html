@@ -85,9 +85,26 @@
                 {% include "components/filter_bar.html" %}
             </div>
 
+            <form id="bulk-deactivate-form" method="post"
+                  action="{% url 'analytics_professor:question_bulk_toggle_active' course.pk %}"
+                  class="questions-bulk-bar">
+                {% csrf_token %}
+                <label class="questions-bulk-bar__select">
+                    <input type="checkbox" data-select-all-bulk aria-label="Select all questions on this page">
+                    <span>Select all on this page</span>
+                </label>
+                <div class="questions-bulk-bar__actions">
+                    <button type="submit" name="bulk_action" value="deactivate" class="btn-secondary btn-primary-sm">Deactivate selected</button>
+                    <button type="submit" name="bulk_action" value="reactivate" class="btn-secondary btn-primary-sm">Reactivate selected</button>
+                </div>
+            </form>
+
             <ul class="questions-card-list">
                 {% for question in questions %}
                 <li class="questions-card{% if question.distinct_student_mistake_count >= mistake_student_threshold %} questions-card--flagged{% endif %}">
+                    <label class="questions-card__bulk-check" aria-label="Select question {{ question.pk }}">
+                        <input type="checkbox" form="bulk-deactivate-form" name="question_ids" value="{{ question.pk }}" data-bulk-question>
+                    </label>
                     <div class="questions-card__main">
                         <p class="questions-card__stem">
                             {% if question.q_label %}<span class="questions-card__label">{{ question.q_label }}</span>{% endif %}
@@ -159,4 +176,5 @@
 <script src="{% static 'js/question-editor.js' %}?v=20261118c"></script>
 <script src="{% static 'js/question-regenerate.js' %}?v=20261103a"></script>
 <script src="{% static 'js/question-modal.js' %}?v=20261118c"></script>
+<script src="{% static 'js/question-bulk-deactivate.js' %}?v=20261206a"></script>
 {% endblock %}

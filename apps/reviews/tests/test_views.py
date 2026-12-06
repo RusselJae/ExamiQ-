@@ -52,7 +52,7 @@ class TestQuestionPartialView:
         response = client.get(url, HTTP_HX_REQUEST="true")
         content = response.content.decode()
         assert response.status_code == 200
-        assert "Sure" in content
+        assert "Confident" in content
         assert "Average confidence" in content
         assert "Incorrect answers" not in content
 
@@ -140,10 +140,10 @@ class TestQuestionPartialView:
         content = response.content.decode()
         assert response.status_code == 200
         assert "exam-confidence-gate" in content
-        assert "Guessing" in content
-        assert "Sure" in content
+        assert "Unsure" in content
+        assert "Confident" in content
         assert "Not sure" not in content
-        assert "Sure" in content
+        assert "Confident" in content
         assert "question-timer-display" in content
 
 
@@ -298,7 +298,7 @@ class TestSessionSummaryView:
         assert "answer-review" in content
         assert "Exam result" in content
         assert "Average confidence" in content
-        assert "Sure" in content or "Guessing" in content
+        assert "Confident" in content or "Guessing" in content
         assert "Incorrect answers" not in content
         assert "Confidence gap" not in content
         assert "calibration-matrix" not in content

@@ -7,7 +7,7 @@ import pytest
 from django.urls import reverse
 
 from apps.ai.models import LearningDocument
-from apps.questions.models import Question
+from apps.questions.models import Question, Subject, Topic
 from apps.users.models import Course
 
 
@@ -447,3 +447,74 @@ class TestBatchAddQuestionsScreen:
         assert data["learning_document_id"]
         assert data["learning_document_title"]
         assert LearningDocument.objects.filter(pk=data["learning_document_id"]).exists()
+
+    def test_generate_falls_back_to_material_subject_topics(
+        self, client, professor, course, subject, topic, program, year_level
+    ):
+        """A new course subject with no topics can reuse a material's topics."""
+        from unittest.mock import MagicMock, patch
+
+        subject.code = course.code
+        subject.save(update_fields=["code"])
+        Topic.objects.filter(subject=subject).delete()
+
+        other_subject = Subject.objects.create(
+            program=program,
+            code="REUSE101",
+            name="Reusable Material Subject",
+            year_level=year_level,
+            semester=1,
+        )
+        other_topic = Topic.objects.create(subject=other_subject, name="Reused Topic")
+        LearningDocument.objects.create(
+            pk=999001,
+            course_id=course.pk,
+            subject=other_subject,
+            created_by=professor,
+            title="Reused module",
+            original_name="reused.pdf",
+            status=LearningDocument.Status.READY,
+        )
+
+        def _run_thread_inline(target, args=(), kwargs=None, **_ignored):
+            kwargs = kwargs or {}
+            target(*args, **kwargs)
+            return MagicMock()
+
+        generator = MagicMock()
+        generator.generate.return_value = []
+
+        with (
+            patch(
+                "apps.ai.job_services.threading.Thread",
+                side_effect=_run_thread_inline,
+            ),
+            patch(
+                "apps.ai.job_services.get_question_generator", return_value=generator
+            ),
+            patch(
+                "apps.ai.subject_relevance.assess_subject_relevance",
+                return_value={
+                    "related": False,
+                    "matched_topic_id": None,
+                    "subject_score": 0,
+                    "topic_score": 0,
+                    "reason": "Looks unrelated",
+                },
+            ),
+        ):
+            client.force_login(professor)
+            response = client.post(
+                reverse(
+                    "analytics_professor:question_ai_generate",
+                    kwargs={"course_pk": course.pk},
+                ),
+                {
+                    "difficulty": "easy",
+                    "count": "1",
+                    "learning_document_id": "999001",
+                },
+            )
+
+        assert response.status_code == 202, response.content.decode()[:400]
+        assert response.json()["topic_id"] == other_topic.pk

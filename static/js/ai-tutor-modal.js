@@ -763,8 +763,8 @@
             if (item.feedback_validated_by_faculty || item.steps_validated_by_faculty) {
                 validationBadge.hidden = false;
                 validationBadge.textContent = item.feedback_validated_by_faculty
-                    ? "Feedback validated by faculty"
-                    : "Solution validated by faculty";
+                    ? "Feedback validated by Mathematics Faculty"
+                    : "Solution validated by Mathematics Faculty";
                 validationBadge.className =
                     "ai-tutor-validation-badge ai-tutor-validation-badge--faculty";
             } else if (!item.is_correct) {
@@ -780,7 +780,7 @@
         if (disclaimer) {
             if (item.feedback_validated_by_faculty) {
                 disclaimer.textContent =
-                    "This feedback was validated by faculty. Still check your course materials if something looks off.";
+                    "This feedback was validated by Mathematics Faculty. Still check your course materials if something looks off.";
             } else {
                 disclaimer.textContent =
                     "AI-generated feedback can contain errors. Check your course materials when unsure.";

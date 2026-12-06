@@ -1054,7 +1054,7 @@ def build_adaptive_feedback_prompt(
 - No filler like "double-check your work", "great try", or "remember to".
 - Each text field (except solution_steps) is 1 to 2 sentences. If you have nothing useful for quick_check, return null.
 - Do NOT use "Step 1." / "Step 2." patterns in what_went_wrong, why, quick_check, or remember.
-- solution_steps: return an ordered list of detailed steps that solve THIS problem (4-6 for multi-step work; Step-N wording is allowed only here). Prefer non-null whenever calculation or multi-step reasoning is involved. For purely one-line conceptual items only, return null.
+- solution_steps: return an ordered list of detailed steps that solve THIS problem (4-6 for multi-step work; Step-N wording is allowed only here). Prefer non-null whenever calculation or multi-step reasoning is involved. For purely one-line conceptual items only, return null. Each step must show the actual solving process: name the formula or rule used, write the substituted computation, and show the resulting value before moving on. Put formulas in $...$ LaTeX so the UI typesets them; never present a step as a bare final answer.
 - Do NOT invent options that were not provided.
 {unanswered_note}{shared_block}
 ### JSON SCHEMA

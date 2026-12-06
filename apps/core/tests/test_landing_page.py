@@ -12,3 +12,12 @@ def test_landing_page_uses_full_degree_name(client):
 
     assert FULL_PROGRAM_NAME in content
     assert "BSEd" not in content
+
+
+@pytest.mark.django_db
+def test_landing_page_shows_features_instead_of_team(client):
+    content = client.get(reverse("core:home")).content.decode()
+
+    assert "Our Team" not in content
+    assert "Key Features and Functionalities" in content
+    assert "self-regulated mathematics exam review system" in content

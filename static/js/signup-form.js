@@ -1,6 +1,6 @@
 /**
- * Student signup: student-type switch, regular year/section picker, and the
- * irregular COR upload + analysis flow.
+ * Student signup: one registration flow driven by automatic COR analysis.
+ * Student type, identity, year, section, and courses all come from the COR.
  */
 (function () {
     "use strict";
@@ -27,165 +27,8 @@
         });
     }
 
-    var regularBtn = document.querySelector('.student-type-switch__btn[data-type="regular"]');
-    var irregularBtn = document.querySelector('.student-type-switch__btn[data-type="irregular"]');
-    var regularInput = document.getElementById("id_is_irregular-regular");
-    var irregularInput = document.getElementById("id_is_irregular-irregular");
-    var hiddenInput = document.getElementById("id_is_irregular");
-    var regularFields = document.getElementById("regular-fields");
-    var corWrapper = document.getElementById("cor-upload-wrapper");
-    var irregularFields = document.getElementById("irregular-courses-wrapper");
-    var yearLevel = document.getElementById("id_year_level");
-    var sectionSelect = document.getElementById("id_section");
-    var sectionHint = document.getElementById("section-hint");
-    var sectionsByYear = readJson("sections-by-year") || {};
-
-    function isIrregular() {
-        return !!(irregularInput && irregularInput.checked);
-    }
-
-    function syncFaculty() {
-        if (window.ExamiQSignupFaculty && window.ExamiQSignupFaculty.refresh) {
-            window.ExamiQSignupFaculty.refresh();
-        }
-    }
-
-    function setStudentType(irregular) {
-        if (irregularInput) irregularInput.checked = irregular;
-        if (regularInput) regularInput.checked = !irregular;
-        if (hiddenInput) hiddenInput.value = irregular ? "1" : "0";
-        if (regularBtn) {
-            regularBtn.classList.toggle("student-type-switch__btn--active", !irregular);
-            regularBtn.setAttribute("aria-pressed", String(!irregular));
-        }
-        if (irregularBtn) {
-            irregularBtn.classList.toggle("student-type-switch__btn--active", irregular);
-            irregularBtn.setAttribute("aria-pressed", String(irregular));
-        }
-        if (regularFields) regularFields.style.display = irregular ? "none" : "";
-        if (corWrapper) corWrapper.style.display = irregular ? "" : "none";
-        if (irregularFields) irregularFields.style.display = irregular ? "" : "none";
-        if (yearLevel) {
-            if (irregular) {
-                yearLevel.removeAttribute("required");
-            } else {
-                yearLevel.setAttribute("required", "required");
-            }
-        }
-        if (sectionSelect) {
-            if (irregular) {
-                sectionSelect.removeAttribute("required");
-            } else {
-                sectionSelect.setAttribute("required", "required");
-            }
-        }
-        if (window.ExamiQSignupFaculty && window.ExamiQSignupFaculty.unlock) {
-            window.ExamiQSignupFaculty.unlock();
-        }
-        syncFaculty();
-    }
-
-    function populateSections() {
-        if (!sectionSelect) return;
-        var yearId = yearLevel ? String(yearLevel.value || "") : "";
-        var previous = sectionSelect.value;
-        var options = (yearId && sectionsByYear[yearId]) || [];
-        sectionSelect.innerHTML = "";
-        var placeholder = document.createElement("option");
-        placeholder.value = "";
-        placeholder.textContent = options.length
-            ? "— Select section —"
-            : yearId
-              ? "No sections configured for this year"
-              : "— Select year level first —";
-        sectionSelect.appendChild(placeholder);
-        options.forEach(function (section) {
-            var option = document.createElement("option");
-            option.value = String(section.id);
-            option.textContent = section.label;
-            sectionSelect.appendChild(option);
-        });
-        if (previous && options.some(function (s) { return String(s.id) === previous; })) {
-            sectionSelect.value = previous;
-        }
-        if (sectionHint) {
-            sectionHint.textContent = options.length
-                ? "Every year has two sections."
-                : "Pick your year level first to see its sections.";
-        }
-    }
-
-    if (regularBtn && irregularBtn) {
-        regularBtn.addEventListener("click", function () { setStudentType(false); });
-        irregularBtn.addEventListener("click", function () { setStudentType(true); });
-    }
-
-    if (yearLevel) {
-        yearLevel.addEventListener("change", function () {
-            populateSections();
-            if (window.ExamiQSignupFaculty && window.ExamiQSignupFaculty.unlock) {
-                window.ExamiQSignupFaculty.unlock();
-            }
-            syncFaculty();
-        });
-    }
-    if (sectionSelect) {
-        sectionSelect.addEventListener("change", function () {
-            if (window.ExamiQSignupFaculty && window.ExamiQSignupFaculty.unlock) {
-                window.ExamiQSignupFaculty.unlock();
-            }
-            syncFaculty();
-        });
-    }
-
-    // Course search + year filter (irregular manual list is hidden after COR).
-    var courseSearch = document.getElementById("course-search");
-    var coursePicker = document.getElementById("course-picker");
-    var courseSearchEmpty = document.getElementById("course-search-empty");
-    var courseFilter = document.getElementById("course-filter");
-    var courseYear = "";
-
-    function applyCourseFilter() {
-        if (!coursePicker) return;
-        var q = ((courseSearch && courseSearch.value) || "").trim().toLowerCase();
-        var visible = 0;
-        coursePicker.querySelectorAll(".course-checkbox").forEach(function (row) {
-            var input = row.querySelector(".course-checkbox__input");
-            var code = input ? input.getAttribute("data-code") || "" : "";
-            var name = input ? input.getAttribute("data-name") || "" : "";
-            var year = input ? input.getAttribute("data-year") || "" : "";
-            var matchesText = !q || (code + " " + name).toLowerCase().indexOf(q) !== -1;
-            var matchesYear = !courseYear || year === courseYear;
-            var show = matchesText && matchesYear;
-            row.style.display = show ? "" : "none";
-            if (show) visible += 1;
-        });
-        if (courseSearchEmpty) {
-            courseSearchEmpty.classList.toggle("hidden", visible > 0);
-        }
-    }
-
-    if (courseSearch) courseSearch.addEventListener("input", applyCourseFilter);
-    if (courseFilter) {
-        courseFilter.querySelectorAll("[data-year]").forEach(function (btn) {
-            btn.addEventListener("click", function () {
-                courseYear = btn.getAttribute("data-year") || "";
-                courseFilter.querySelectorAll("[data-year]").forEach(function (other) {
-                    other.classList.toggle("is-active", other === btn);
-                });
-                if (courseSearch) courseSearch.focus();
-                applyCourseFilter();
-                courseFilter.removeAttribute("open");
-            });
-        });
-    }
-
-    // COR analysis (irregular students).
-    var analyzeUrl = document.getElementById("signup-form")
-        ? document.getElementById("signup-form").getAttribute("data-cor-analyze-url")
-        : "";
-    var corAnalyzeBtn = document.getElementById("cor-analyze-btn");
-    var corResult = document.getElementById("cor-analyze-result");
+    var signupForm = document.getElementById("signup-form");
+    var analyzeUrl = signupForm ? signupForm.getAttribute("data-cor-analyze-url") : "";
     var corZone = document.getElementById("cor-upload-zone");
     var corEmpty = document.getElementById("cor-upload-empty");
     var corFileState = document.getElementById("cor-upload-file");
@@ -195,9 +38,16 @@
     var corFileExt = document.getElementById("cor-file-ext");
     var corFileClear = document.getElementById("cor-file-clear");
     var corSwitchFile = document.getElementById("cor-switch-file");
-    var detectedStore = document.getElementById("detected-courses-store");
+    var corResult = document.getElementById("cor-analyze-result");
     var detectedList = document.getElementById("detected-courses-list");
+    var facultyPicker = document.getElementById("faculty-picker-wrapper");
     var analyzed = false;
+    var analyzing = false;
+
+    function setValue(id, value) {
+        var input = document.getElementById(id);
+        if (input) input.value = value == null ? "" : String(value);
+    }
 
     function formatSize(bytes) {
         if (!bytes && bytes !== 0) return "";
@@ -240,30 +90,35 @@
         }
         if (corFileStatus) {
             var size = formatSize(file.size);
-            corFileStatus.textContent =
-                (size ? size + " · " : "") + "Ready to analyze";
-        }
-        if (corResult) {
-            corResult.textContent = "";
-            corResult.classList.remove("is-error");
+            corFileStatus.textContent = (size ? size + " · " : "") + "Reading automatically…";
         }
     }
 
+    function applyIdentity(identity) {
+        identity = identity || {};
+        setValue("id_first_name", identity.first_name);
+        setValue("id_last_name", identity.last_name);
+        setValue("id_middle_name", identity.middle_name);
+        setValue("id_suffix", identity.suffix);
+        setValue("id_student_number", identity.student_number);
+    }
+
     function renderDetectedCourses(courses) {
-        if (detectedStore) {
-            detectedStore.innerHTML = "";
+        if (!detectedList) return;
+        var store = document.getElementById("detected-courses-store");
+        if (store) {
+            store.innerHTML = "";
             (courses || []).forEach(function (c) {
                 var input = document.createElement("input");
                 input.type = "hidden";
                 input.name = "courses";
                 input.value = String(c.id);
-                detectedStore.appendChild(input);
+                store.appendChild(input);
             });
         }
-        if (!detectedList) return;
         if (!courses || !courses.length) {
             detectedList.innerHTML =
-                '<p class="detected-courses__empty">Upload and analyze your COR first — your courses will appear here.</p>';
+                '<p class="detected-courses__empty">Upload your COR — your courses will appear here.</p>';
             return;
         }
         detectedList.innerHTML = courses
@@ -286,6 +141,11 @@
     function resetAnalysis() {
         analyzed = false;
         renderDetectedCourses([]);
+        applyIdentity({});
+        setValue("id_is_irregular", "0");
+        setValue("id_year_level", "");
+        setValue("id_section", "");
+        if (facultyPicker) facultyPicker.style.display = "none";
         if (window.ExamiQSignupFaculty && window.ExamiQSignupFaculty.unlock) {
             window.ExamiQSignupFaculty.unlock();
         }
@@ -302,12 +162,112 @@
         showCorEmpty();
     }
 
+    function analyzeCor() {
+        if (!corFileInput || !corFileInput.files || !corFileInput.files.length) return;
+        if (!analyzeUrl || analyzing) return;
+        analyzing = true;
+        resetAnalysis();
+        setCorResult("Reading your COR automatically…", false);
+        if (corFileStatus) corFileStatus.textContent = "Reading automatically…";
+        var fd = new FormData();
+        fd.append("cor_file", corFileInput.files[0]);
+        var csrfInput = signupForm ? signupForm.querySelector("input[name=csrfmiddlewaretoken]") : null;
+        fetch(analyzeUrl, {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                "X-CSRFToken": csrfInput ? csrfInput.value : "",
+            },
+            body: fd,
+            credentials: "same-origin",
+        })
+            .then(function (r) {
+                return r.json().catch(function () {
+                    return { error: "We could not read that file. Try a clearer copy." };
+                });
+            })
+            .then(function (data) {
+                analyzing = false;
+                if (data.error) {
+                    setCorResult(data.error, true);
+                    return;
+                }
+                if (data.program_mismatch) {
+                    var seen = seenRowsText(data.rows || data.unmatched || []);
+                    setCorResult(
+                        (seen ? "We read " + seen + ". " : "") +
+                        "Those courses do not match the Bachelor of Secondary Education major in Mathematics program. Upload the COR for this program.",
+                        true
+                    );
+                    return;
+                }
+                var matched = data.matched || [];
+                if (!matched.length) {
+                    var rows = seenRowsText(data.rows || data.unmatched || []);
+                    setCorResult(
+                        rows
+                            ? "We read " + rows + ", but could not match them to this program. Upload a clearer copy."
+                            : "We could not read any courses from that COR. Upload a clearer PDF or photo.",
+                        true
+                    );
+                    return;
+                }
+                var identity = data.identity || {};
+                if (!identity.student_number || !identity.first_name || !identity.last_name) {
+                    setCorResult(
+                        "We found your courses but could not read your name or student number. Upload a clearer copy.",
+                        true
+                    );
+                    return;
+                }
+                analyzed = true;
+                applyIdentity(identity);
+                setValue("id_is_irregular", data.cor_type === "irregular" ? "1" : "0");
+                setValue("id_year_level", (data.suggested_year_level || {}).id || "");
+                setValue("id_section", "");
+                var courses = matched.map(function (m) {
+                    return { id: m.subject_id, code: m.code, name: m.name, confidence: m.confidence };
+                });
+                renderDetectedCourses(courses);
+                if (window.ExamiQSignupFaculty && window.ExamiQSignupFaculty.setDetectedCourses) {
+                    window.ExamiQSignupFaculty.setDetectedCourses(courses);
+                }
+                if (data.cor_type === "irregular") {
+                    if (window.ExamiQSignupFaculty && window.ExamiQSignupFaculty.unlock) {
+                        window.ExamiQSignupFaculty.unlock();
+                    }
+                    if (facultyPicker) facultyPicker.style.display = "";
+                } else if (facultyPicker) {
+                    facultyPicker.style.display = "none";
+                }
+                if (corFileStatus) corFileStatus.textContent = "Details found";
+                var typeLabel = data.cor_type === "irregular" ? "Irregular" : "Regular";
+                var details = [identity.full_name, identity.student_number, typeLabel];
+                if (data.suggested_year_level && data.suggested_year_level.name) {
+                    details.push(data.suggested_year_level.name);
+                }
+                if (identity.section_label) details.push("Section " + identity.section_label);
+                setCorResult(
+                    "Details found: " + details.filter(Boolean).join(" · ") +
+                    ". " + matched.length + " course" + (matched.length > 1 ? "s" : "") + " detected.",
+                    false
+                );
+            })
+            .catch(function () {
+                analyzing = false;
+                setCorResult(
+                    "We could not read that COR. Upload a clearer PDF or photo and try again.",
+                    true
+                );
+            });
+    }
+
     if (corFileInput) {
         corFileInput.classList.add("sr-only");
         corFileInput.addEventListener("change", function () {
             if (corFileInput.files && corFileInput.files.length) {
-                resetAnalysis();
                 showCorFile(corFileInput.files[0]);
+                analyzeCor();
             } else {
                 resetAnalysis();
                 showCorEmpty();
@@ -336,7 +296,7 @@
                     corFileInput.files = dt.files;
                 } catch (err) { /* ignore */ }
                 showCorFile(files[0]);
-                corFileInput.dispatchEvent(new Event("change", { bubbles: true }));
+                analyzeCor();
             }
         });
     }
@@ -347,157 +307,20 @@
         });
     }
 
-    if (corAnalyzeBtn) {
-        corAnalyzeBtn.addEventListener("click", function () {
-            if (!corFileInput || !corFileInput.files || !corFileInput.files.length) {
-                setCorResult("Choose your COR file first.", true);
-                return;
-            }
-            if (!analyzeUrl) {
-                setCorResult("COR analysis is unavailable right now.", true);
-                return;
-            }
-            corAnalyzeBtn.disabled = true;
-            setCorResult("Reading your COR…", false);
-            var fd = new FormData();
-            fd.append("cor_file", corFileInput.files[0]);
-            var csrfInput = document.querySelector("#signup-form input[name=csrfmiddlewaretoken]");
-            fetch(analyzeUrl, {
-                method: "POST",
-                headers: {
-                    Accept: "application/json",
-                    "X-CSRFToken": csrfInput ? csrfInput.value : "",
-                },
-                body: fd,
-                credentials: "same-origin",
-            })
-                .then(function (r) {
-                    return r.json().catch(function () {
-                        return { error: "Analyzer error." };
-                    });
-                })
-                .then(function (data) {
-                    corAnalyzeBtn.disabled = false;
-                    if (data.error) {
-                        setCorResult(data.error, true);
-                        return;
-                    }
-                    if (data.cor_type === "regular") {
-                        setCorResult(
-                            "This COR shows a regular status. Switch to Regular " +
-                                "and pick your year level and section instead.",
-                            true
-                        );
-                        resetAnalysis();
-                        return;
-                    }
-                    var matched = data.matched || [];
-                    if (data.program_mismatch) {
-                        var mismatchSeen = seenRowsText(
-                            data.rows || data.unmatched || []
-                        );
-                        setCorResult(
-                            (mismatchSeen
-                                ? "We read " + mismatchSeen + ". "
-                                : "") +
-                                "Those courses do not match the Bachelor of " +
-                                "Secondary Education major in Mathematics " +
-                                "curriculum. Only students in this program " +
-                                "can sign up.",
-                            true
-                        );
-                        resetAnalysis();
-                        return;
-                    }
-                    if (!matched.length) {
-                        var seen = seenRowsText(data.rows || data.unmatched || []);
-                        if (seen) {
-                            setCorResult(
-                                "We read " + seen + ", but could not " +
-                                    "confidently match them to Bachelor of " +
-                                    "Secondary Education major in Mathematics " +
-                                    "courses. Try a clearer photo or PDF of " +
-                                    "your COR.",
-                                true
-                            );
-                        } else {
-                            setCorResult(
-                                "We could not read any course codes or names " +
-                                    "from that COR. Try a clearer photo or PDF.",
-                                true
-                            );
-                        }
-                        return;
-                    }
-                    analyzed = true;
-                    var courses = matched.map(function (m) {
-                        return {
-                            id: m.subject_id,
-                            code: m.code,
-                            name: m.name,
-                            confidence: m.confidence,
-                        };
-                    });
-                    renderDetectedCourses(courses);
-                    if (
-                        window.ExamiQSignupFaculty &&
-                        window.ExamiQSignupFaculty.setDetectedCourses
-                    ) {
-                        window.ExamiQSignupFaculty.setDetectedCourses(courses);
-                    }
-                    if (
-                        window.ExamiQSignupFaculty &&
-                        window.ExamiQSignupFaculty.lock
-                    ) {
-                        window.ExamiQSignupFaculty.lock();
-                    }
-                    var low = 0;
-                    matched.forEach(function (m) {
-                        if (m.confidence !== "high") low += 1;
-                    });
-                    setCorResult(
-                        "Found " + matched.length + " course" +
-                            (matched.length > 1 ? "s" : "") +
-                            " on your COR — pick a faculty for each below" +
-                            (data.unmatched && data.unmatched.length
-                                ? " (" +
-                                  data.unmatched.length +
-                                  " code(s) did not match)"
-                                : "") +
-                            (low ? ", " + low + " need a double-check." : "."),
-                        false
-                    );
-                    var facultyPicker = document.getElementById("faculty-picker-wrapper");
-                    if (facultyPicker) facultyPicker.style.display = "";
-                })
-                .catch(function () {
-                    corAnalyzeBtn.disabled = false;
-                    setCorResult(
-                        "The analyzer hit a snag. Try again with a clearer file.",
-                        true
-                    );
-                });
-        });
-    }
-
-    var signupForm = document.getElementById("signup-form");
     if (signupForm) {
         signupForm.addEventListener("submit", function (e) {
-            if (isIrregular()) {
-                if (!corFileInput || !corFileInput.files || !corFileInput.files.length) {
-                    e.preventDefault();
-                    setCorResult("Attach your COR first.", true);
-                    return false;
-                }
-                if (!analyzed) {
-                    e.preventDefault();
-                    setCorResult("Please click Analyze COR first.", true);
-                    return false;
-                }
+            if (!corFileInput || !corFileInput.files || !corFileInput.files.length) {
+                e.preventDefault();
+                setCorResult("Attach your COR first.", true);
+                return false;
+            }
+            if (!analyzed) {
+                e.preventDefault();
+                setCorResult("Wait for the automatic COR check to finish.", true);
+                return false;
             }
         });
     }
 
-    populateSections();
-    setStudentType(isIrregular());
+    resetAnalysis();
 })();
