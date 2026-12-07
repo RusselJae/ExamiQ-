@@ -9,6 +9,8 @@ from apps.core.views import HealthCheckView
 from apps.users.allauth_views import (
     CoordinatorSignupView,
     ExamiQConfirmLoginCodeView,
+    ExamiQCoordinatorLoginView,
+    ExamiQFacultyLoginView,
     ExamiQFacultySignupView,
     ExamiQLoginView,
     ExamiQSignupView,
@@ -27,15 +29,16 @@ urlpatterns = [
     # Override allauth sign-in/sign-up so a pending login-by-code stage does not
     # bounce every GET back to the verification-code screen.
     path("accounts/login/", ExamiQLoginView.as_view(), name="account_login"),
+    # Unlisted staff sign-in pages: share the full secret URL privately.
     path(
-        "accounts/student/login/",
-        ExamiQLoginView.as_view(role_hint="student"),
-        name="account_student_login",
+        "accounts/faculty/<str:token>/login/",
+        ExamiQFacultyLoginView.as_view(),
+        name="account_faculty_login",
     ),
     path(
-        "accounts/faculty/login/",
-        ExamiQLoginView.as_view(role_hint="faculty"),
-        name="account_faculty_login",
+        "accounts/coordinator/<str:token>/login/",
+        ExamiQCoordinatorLoginView.as_view(),
+        name="account_coordinator_login",
     ),
     # Override the sign-in code screen so a failed email delivery shows a
     # message instead of an Internal Server Error.

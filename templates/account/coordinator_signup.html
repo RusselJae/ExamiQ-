@@ -51,5 +51,5 @@
 {% endblock %}
 
 {% block auth_footer %}
-<p class="auth-page__footer">Already requested? <a href="{% url 'account_login' %}">Sign in</a></p>
+<p class="auth-page__footer">Already requested? <a href="{% url 'account_coordinator_login' token=coordinator_token %}">Sign in</a></p>
 {% endblock %}

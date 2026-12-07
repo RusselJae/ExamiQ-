@@ -45,5 +45,5 @@
 {% endblock %}
 
 {% block auth_footer %}
-<p class="auth-page__footer">Already have an account? <a href="{% url 'account_login' %}">Log in</a></p>
+<p class="auth-page__footer">Already have an account? <a href="{% url 'account_faculty_login' token=faculty_token %}">Log in</a></p>
 {% endblock %}

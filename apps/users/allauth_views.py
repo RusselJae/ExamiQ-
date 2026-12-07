@@ -32,6 +32,8 @@ from apps.users.forms import (
 __all__ = [
     "CoordinatorSignupView",
     "ExamiQConfirmLoginCodeView",
+    "ExamiQCoordinatorLoginView",
+    "ExamiQFacultyLoginView",
     "ExamiQFacultySignupView",
     "ExamiQLoginView",
     "ExamiQSignupView",
@@ -74,6 +76,11 @@ class ExamiQLoginView(ClearPendingLoginCodeMixin, allauth_views.LoginView):
             maybe_cleanup_abandoned_signups()
         return super().dispatch(request, *args, **kwargs)
 
+    def _login_error_redirect_url(self, request: HttpRequest) -> str:
+        if self.role_hint:
+            return request.get_full_path()
+        return reverse("account_login")
+
     def post(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
         try:
             return super().post(request, *args, **kwargs)
@@ -81,12 +88,12 @@ class ExamiQLoginView(ClearPendingLoginCodeMixin, allauth_views.LoginView):
             # The sign-in code could not be sent: never 500 the sign-in.
             clear_login(request)
             messages.error(request, DELIVERY_ERROR_MESSAGE)
-            return redirect(reverse("account_login"))
+            return redirect(self._login_error_redirect_url(request))
         except Exception:
             logger.exception("Unexpected error during login POST")
             clear_login(request)
             messages.error(request, LOGIN_ERROR_MESSAGE)
-            return redirect(reverse("account_login"))
+            return redirect(self._login_error_redirect_url(request))
 
 
 class ExamiQConfirmLoginCodeView(allauth_views.ConfirmLoginCodeView):
@@ -216,6 +223,14 @@ class SecretPortalMixin:
         return context
 
 
+class ExamiQFacultyLoginView(SecretPortalMixin, ExamiQLoginView):
+    """Unlisted faculty sign-in page (secret link only, not linked)."""
+
+    portal_token_setting = "FACULTY_PORTAL_TOKEN"
+    portal_token_context = "faculty_token"
+    role_hint = "faculty"
+
+
 class ExamiQFacultySignupView(
     SecretPortalMixin, ClearPendingLoginCodeMixin, allauth_views.SignupView
 ):
@@ -237,6 +252,12 @@ class CoordinatorPortalMixin(SecretPortalMixin):
 
     portal_token_setting = "COORDINATOR_PORTAL_TOKEN"
     portal_token_context = "coordinator_token"
+
+
+class ExamiQCoordinatorLoginView(CoordinatorPortalMixin, ExamiQLoginView):
+    """Unlisted coordinator sign-in page (secret link only, not linked)."""
+
+    role_hint = "coordinator"
 
 
 class CoordinatorSignupView(

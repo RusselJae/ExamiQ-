@@ -8,8 +8,16 @@
 <div class="auth-form-brand">
     {% include "components/landing_logo.html" %}
 </div>
-<h2 class="auth-page__heading">{% if role_hint == "faculty" %}Faculty sign in{% else %}Student sign in{% endif %}</h2>
-<p class="auth-page__subheading">{% if role_hint == "faculty" %}Log in to manage courses, questions, materials, and students.{% else %}Log in to continue your review session.{% endif %}</p>
+<h2 class="auth-page__heading">Sign in</h2>
+<p class="auth-page__subheading">
+    {% if role_hint == "faculty" %}
+        Log in to manage courses, questions, materials, and students.
+    {% elif role_hint == "coordinator" %}
+        Log in to manage programs, sections, and account requests.
+    {% else %}
+        Log in to continue your review session.
+    {% endif %}
+</p>
 
 {% if request.GET.verified %}
 <div class="auth-form__notice auth-form__notice--success" role="status">
@@ -35,7 +43,7 @@
 </div>
 {% endif %}
 
-<form method="post" action="{% url 'account_login' %}" class="auth-form" novalidate>
+<form method="post" action="{{ request.get_full_path }}" class="auth-form" novalidate>
     {% csrf_token %}
     {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 
@@ -67,12 +75,9 @@
 {% endblock %}
 
 {% block auth_footer %}
+{% if not role_hint %}
 <p class="auth-page__footer">
-    {% if role_hint == "faculty" %}
-        Signing in as a student? <a href="{% url 'account_student_login' %}">Student login</a>
-    {% else %}
-        Don't have an account? <a href="{% url 'account_signup' %}">Sign up</a>
-        &nbsp;·&nbsp; Faculty? <a href="{% url 'account_faculty_login' %}">Faculty login</a>
-    {% endif %}
+    Don't have an account? <a href="{% url 'account_signup' %}">Sign up</a>
 </p>
+{% endif %}
 {% endblock %}

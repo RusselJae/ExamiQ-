@@ -7,11 +7,13 @@ from django.urls import reverse
 from apps.users.models import User
 
 TOKEN = "test-coordinator-token-123"
+FACULTY_TOKEN = "faculty-secret-789"
 
 
 @pytest.fixture(autouse=True)
 def _portal_token(settings):
     settings.COORDINATOR_PORTAL_TOKEN = TOKEN
+    settings.FACULTY_PORTAL_TOKEN = FACULTY_TOKEN
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     cache.clear()
     yield
@@ -44,6 +46,32 @@ class TestCoordinatorPortal:
             ).status_code
             == 404
         )
+
+    @pytest.mark.parametrize(
+        "url_name",
+        ["account_faculty_login", "account_coordinator_login"],
+    )
+    def test_staff_login_is_secret(self, client, url_name):
+        assert client.get(reverse(url_name, args=["wrong"])).status_code == 404
+        token = FACULTY_TOKEN if url_name == "account_faculty_login" else TOKEN
+        assert client.get(reverse(url_name, args=[token])).status_code == 200
+
+    def test_public_pages_hide_staff_logins_and_student_label(self, client):
+        for url in (
+            reverse("core:home"),
+            reverse("account_login"),
+            reverse("account_signup"),
+        ):
+            content = client.get(url).content.decode()
+            assert "Student login" not in content
+            assert "Faculty login" not in content
+            assert "Coordinator login" not in content
+            assert "/accounts/faculty/" not in content
+            assert "/accounts/coordinator/" not in content
+
+        login_html = client.get(reverse("account_login")).content.decode()
+        assert "student" not in login_html.lower()
+        assert "Sign in" in login_html
 
     def test_signup_not_linked_from_public_pages(self, client):
         signup_html = client.get(reverse("account_signup")).content.decode()
