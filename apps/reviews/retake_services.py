@@ -162,5 +162,11 @@ def can_start_retake(
     subject=None,
     difficulty: str = "",
 ) -> tuple[bool, RetakeActionPlan | None]:
-    """Temporarily allow all retakes (action-plan gate disabled)."""
+    """Block retakes until the repeated-attempt action plan is acknowledged."""
+    if requires_action_plan(
+        student, course=course, subject=subject, difficulty=difficulty
+    ):
+        return False, get_or_create_action_plan(
+            student, course=course, subject=subject, difficulty=difficulty
+        )
     return True, None

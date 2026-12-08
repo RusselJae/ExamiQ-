@@ -128,6 +128,25 @@ def _answer_reveal_context(session, question, answer, **extra):
     return context
 
 
+def _action_plan_context(session):
+    """Retake gate for a completed session, shown inline with its results."""
+    from apps.reviews.retake_services import can_start_retake
+
+    subject = session.topic.subject if session.topic_id else None
+    allowed, plan = can_start_retake(
+        session.student, course=session.course, subject=subject
+    )
+    return {
+        "retake_allowed": allowed,
+        "action_plan": plan,
+        "acknowledge_url": (
+            reverse("reviews:acknowledge_action_plan", kwargs={"pk": plan.pk})
+            if plan
+            else None
+        ),
+    }
+
+
 def _exam_results_context(session):
     import math
 
@@ -155,9 +174,7 @@ def _exam_results_context(session):
         "score_ring_dasharray": f"{circumference:.2f}",
         "score_ring_dashoffset": f"{circumference * (1 - fraction):.2f}",
         "suggestions": suggestions,
-        "retake_allowed": True,
-        "action_plan": None,
-        "acknowledge_url": None,
+        **_action_plan_context(session),
         "incorrect_answers": incorrect_answers,
         "setup_retake_url": reverse("reviews:setup")
         + (f"?topic={session.topic_id}" if session.topic_id else ""),
@@ -470,6 +487,36 @@ class ReviewSetupView(StudentRequiredMixin, View):
         form = ReviewSetupForm(request.POST, student=request.user)
         if form.is_valid():
             target = form.get_auto_target()
+            from apps.reviews.retake_services import can_start_retake
+
+            subjects = target.get("subjects") or (
+                [target["topic"].subject] if target.get("topic") else []
+            )
+            for subject in subjects:
+                allowed, plan = can_start_retake(
+                    request.user, course=target.get("course"), subject=subject
+                )
+                if not allowed and plan is not None:
+                    messages.error(
+                        request,
+                        "Complete your action plan from your last exam "
+                        "results before starting another attempt.",
+                    )
+                    latest = (
+                        ReviewSession.objects.filter(
+                            student=request.user,
+                            status=ReviewSession.Status.COMPLETED,
+                            topic__subject=subject,
+                        )
+                        .order_by("-created")
+                        .first()
+                    )
+                    if latest:
+                        return redirect(
+                            f"{reverse('reviews:summary', kwargs={'pk': latest.pk})}"
+                            "#retake-action-plan"
+                        )
+                    return redirect("reviews:setup")
             session = start_review_session(
                 student=request.user,
                 topic=target["topic"],
@@ -708,9 +755,7 @@ class SessionSummaryView(StudentRequiredMixin, DetailView):
             .prefetch_related("question__choices", "question__explanation_steps")
             .order_by("answered_at")
         )
-        context["retake_allowed"] = True
-        context["action_plan"] = None
-        context["acknowledge_url"] = None
+        context.update(_action_plan_context(self.object))
         context["setup_retake_url"] = reverse("reviews:setup") + (
             f"?topic={self.object.topic_id}" if self.object.topic_id else ""
         )

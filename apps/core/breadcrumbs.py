@@ -207,7 +207,7 @@ def _build_student_crumbs(
 
     if url_name == "mistakes":
         crumbs.append(
-            _crumb("Action Plan", _safe_reverse("analytics_student:mistakes"))
+            _crumb("Review", _safe_reverse("analytics_student:mistakes"))
         )
         if query.get("tab") == "concepts":
             crumbs.append(_crumb("Concepts to Review", None))
@@ -223,7 +223,7 @@ def _build_student_crumbs(
         "concept_review_again",
     }:
         crumbs.append(
-            _crumb("Action Plan", _safe_reverse("analytics_student:mistakes"))
+            _crumb("Review", _safe_reverse("analytics_student:mistakes"))
         )
         crumbs.append(
             _crumb(
@@ -244,7 +244,7 @@ def _build_student_crumbs(
 
     if url_name == "answer_detail":
         crumbs.append(
-            _crumb("Action Plan", _safe_reverse("analytics_student:mistakes"))
+            _crumb("Review", _safe_reverse("analytics_student:mistakes"))
         )
         crumbs.append(
             _crumb("All Mistakes", _safe_reverse("analytics_student:mistakes"))

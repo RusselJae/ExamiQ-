@@ -109,7 +109,7 @@ class TestBuildNavBreadcrumbs:
             kwargs={},
         )
         labels = [c["label"] for c in build_nav_breadcrumbs(request)]
-        assert labels == ["Home", "Action Plan", "Concepts to Review"]
+        assert labels == ["Home", "Review", "Concepts to Review"]
 
     def test_student_detail_label_has_space(self, professor):
         request = RequestFactory().get("/professor/students/1/")

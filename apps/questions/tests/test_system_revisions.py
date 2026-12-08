@@ -52,7 +52,7 @@ def test_validation_session_size_clamped(subject, topic, professor, mcq_question
 
 @pytest.mark.django_db
 @override_settings(RETAKE_ACTION_PLAN_THRESHOLD=3)
-def test_retake_allowed_after_threshold_while_action_plan_disabled(
+def test_retake_blocked_after_threshold_until_action_plan_acknowledged(
     student, topic, teaching_assignment, mcq_question
 ):
     _question, _choice = mcq_question
@@ -75,9 +75,9 @@ def test_retake_allowed_after_threshold_while_action_plan_disabled(
     assert requires_action_plan(
         student, course=course, subject=topic.subject, difficulty="easy"
     )
-    # Action-plan gate is temporarily disabled — retakes stay unlocked.
+    # Gate enabled: at threshold, retake blocked until the plan is acknowledged.
     allowed, plan = can_start_retake(
         student, course=course, subject=topic.subject, difficulty="easy"
     )
-    assert allowed is True
-    assert plan is None
+    assert allowed is False
+    assert plan is not None

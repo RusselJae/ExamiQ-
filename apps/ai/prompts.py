@@ -1640,7 +1640,7 @@ def build_concept_remediation_prompt(
 - Subject / topic: {subject} / {topic}
 - Difficulty level the student was taking: {difficulty}
 - Number of misses: {miss_count}
-- Missed questions, with the student's chosen answer, the correct answer, and their confidence (Sure/Guessing):
+- Missed questions, with the student's chosen answer, the correct answer, and their confidence (Confident/Unsure):
   {missed_json}
 - Feedback styles already shown to this student: {styles_json}
 - Student stage: {student_stage}
@@ -1650,9 +1650,9 @@ def build_concept_remediation_prompt(
 ## HOW TO DIAGNOSE
 1. Compare each chosen wrong answer with the correct one. Work out the most likely error \
 (sign error, forgot to distribute, wrong formula, wrong order of operations, and so on).
-2. If the student picked the same wrong answer more than once, or marked "Sure" on a wrong answer, \
+2. If the student picked the same wrong answer more than once, or marked "Confident" on a wrong answer, \
 treat it as a MISCONCEPTION. Name the faulty belief directly and explain why it fails.
-3. If the answers were varied or marked "Guessing", treat it as a KNOWLEDGE GAP and teach from the basics.
+3. If the answers were varied or marked "Unsure", treat it as a KNOWLEDGE GAP and teach from the basics.
 4. If you suspect a missing prerequisite, say so in "prerequisite_flag".
 
 ## HOW TO TEACH

@@ -44,7 +44,6 @@
                     <span class="sidebar-label">Mistakes</span>
                 </a>
 
-                <p class="sidebar-section-label">Action Plan</p>
                 <a href="{% url 'analytics_student:mistakes' %}?tab=concepts" title="Review"
                    class="sidebar-link {% if request.GET.tab == 'concepts' or request.resolver_match.url_name == 'concept_review' %}sidebar-link-active{% endif %}"
                    aria-label="Review">

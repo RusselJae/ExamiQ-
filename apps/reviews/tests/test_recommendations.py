@@ -46,7 +46,7 @@ class TestRecommendations:
         assert summary["narrative"]
         assert "avg_time_confidence_label" in summary
         assert "avg_confidence_label" in summary
-        assert summary["avg_confidence_label"] == "Sure"
+        assert summary["avg_confidence_label"] == "Confident"
 
     def test_misconception_triggers_high_priority_recommendation(
         self, student, course, topic
@@ -119,4 +119,4 @@ class TestRecommendations:
         assert recs[0]["subject_id"] == topic.subject_id
         assert recs[0]["source_label"] == "From this exam"
         assert recs[0]["priority"] == "high"
-        assert recs[0]["reason"] == "1 of 1 missed in this exam. 1 was marked Sure."
+        assert recs[0]["reason"] == "1 of 1 missed in this exam. 1 was marked Confident."
