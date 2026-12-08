@@ -1,5 +1,6 @@
-{# Program Coordinator dashboard KPI strip: student distribution + section tally. #}
-<section class="dashboard-kpi-panel mb-6" aria-label="Program summary">
+{# Program Coordinator dashboard KPI strip, styled like the faculty panel:
+   students handled (by year level) + courses + faculty. #}
+<section class="dashboard-kpi-panel dashboard-kpi-panel--coordinator mb-6" aria-label="Program summary">
     <div class="dashboard-kpi dashboard-kpi--primary">
         <span class="dashboard-kpi__watermark" aria-hidden="true">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -8,7 +9,7 @@
         </span>
 
         <div class="dashboard-kpi__body">
-            <p class="dashboard-kpi__label">Students</p>
+            <p class="dashboard-kpi__label">Students handled</p>
             <div class="dashboard-kpi__value-line">
                 <p class="dashboard-kpi__value">{{ student_count }}</p>
                 <p class="dashboard-kpi__context">
@@ -47,22 +48,48 @@
     <div class="dashboard-kpi dashboard-kpi--secondary">
         <span class="dashboard-kpi__watermark" aria-hidden="true">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
             </svg>
         </span>
 
         <div class="dashboard-kpi__body">
-            <p class="dashboard-kpi__label">Sections</p>
-            <p class="dashboard-kpi__value">{{ section_count }}</p>
-            <div class="dashboard-kpi__dots" role="img" aria-label="{{ section_count }} section{{ section_count|pluralize }} managed">
-                {% for _ in section_dots %}
+            <p class="dashboard-kpi__label">Courses</p>
+            <p class="dashboard-kpi__value">{{ course_count }}</p>
+            <div class="dashboard-kpi__dots" role="img" aria-label="{{ course_count }} course{{ course_count|pluralize }} in your program">
+                {% for _ in course_dots %}
                 <span class="dashboard-kpi__dot" aria-hidden="true"></span>
                 {% endfor %}
-                {% if section_dots_extra %}
-                <span class="dashboard-kpi__dots-more" aria-hidden="true">+{{ section_dots_extra }}</span>
+                {% if course_dots_extra %}
+                <span class="dashboard-kpi__dots-more" aria-hidden="true">+{{ course_dots_extra }}</span>
                 {% endif %}
             </div>
-            <p class="dashboard-kpi__context">Program cohorts managed</p>
+            <p class="dashboard-kpi__context">
+                {% if course_count %}Courses in your program{% else %}No courses yet{% endif %}
+            </p>
+        </div>
+    </div>
+
+    <div class="dashboard-kpi dashboard-kpi--secondary dashboard-kpi--tertiary">
+        <span class="dashboard-kpi__watermark" aria-hidden="true">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+            </svg>
+        </span>
+
+        <div class="dashboard-kpi__body">
+            <p class="dashboard-kpi__label">Faculty</p>
+            <p class="dashboard-kpi__value">{{ professor_count }}</p>
+            <div class="dashboard-kpi__dots" role="img" aria-label="{{ professor_count }} faculty member{{ professor_count|pluralize }}">
+                {% for _ in professor_dots %}
+                <span class="dashboard-kpi__dot" aria-hidden="true"></span>
+                {% endfor %}
+                {% if professor_dots_extra %}
+                <span class="dashboard-kpi__dots-more" aria-hidden="true">+{{ professor_dots_extra }}</span>
+                {% endif %}
+            </div>
+            <p class="dashboard-kpi__context">
+                {% if professor_count %}{{ professor_subtext }}{% else %}No faculty yet{% endif %}
+            </p>
         </div>
     </div>
 </section>

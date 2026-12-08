@@ -23,7 +23,7 @@ from apps.core.filtering import (
     redirect_preserving_filters,
 )
 from apps.core.mixins import CampusAdminRequiredMixin
-from apps.questions.models import YearLevel
+from apps.questions.models import Subject, YearLevel
 from apps.users.assignment_services import (
     annotate_users_with_section_labels,
     archive_user,
@@ -173,6 +173,9 @@ class CampusDashboardView(CampusAdminRequiredMixin, TemplateView):
             program__in=_managed_programs(self.request.user),
         )
         context["section_count"] = sections.count()
+        context["course_count"] = Subject.objects.filter(
+            program__in=_managed_programs(self.request.user)
+        ).count()
         context["sections_near_capacity"] = [
             s for s in sections if s.remaining_slots <= 5 and not s.is_full
         ]
@@ -181,6 +184,7 @@ class CampusDashboardView(CampusAdminRequiredMixin, TemplateView):
             ("student", context["student_count"]),
             ("professor", context["professor_count"]),
             ("section", context["section_count"]),
+            ("course", context["course_count"]),
             ("pending", context["pending_count"]),
         ):
             dot_count = min(count, 12)

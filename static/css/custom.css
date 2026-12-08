@@ -28095,6 +28095,12 @@ body.professor-session-review .summary-widget {
     padding: 1.35rem 1.5rem 1.25rem;
 }
 
+/* Coordinator variant: students | courses | faculty, same faculty styling. */
+.dashboard-kpi-panel--coordinator {
+    grid-template-columns:
+        minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
 .dashboard-kpi--secondary {
     border-left: 1px solid rgba(255, 255, 255, 0.16);
 }
@@ -28292,6 +28298,10 @@ body.professor-session-review .summary-widget {
     .dashboard-kpi--secondary {
         border-top: 1px solid rgba(255, 255, 255, 0.16);
         border-left: none;
+    }
+
+    .dashboard-kpi-panel--coordinator {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .dashboard-kpi__watermark {

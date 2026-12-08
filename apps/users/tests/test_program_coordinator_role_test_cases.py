@@ -129,7 +129,7 @@ class TestCoordinatorDashboard:
         assert "professor_count" in response.context
         assert "pending_count" in response.context
 
-    def test_dashboard_kpi_uses_distribution_bar_and_section_dots(
+    def test_dashboard_kpi_uses_distribution_bar_and_course_faculty_dots(
         self, client, coordinator, managed_student, year_level, managed_section
     ):
         client.force_login(coordinator)
@@ -140,10 +140,15 @@ class TestCoordinatorDashboard:
         assert [row["id"] for row in distribution] == [year_level.pk]
         assert distribution[0]["count"] == 1
         assert response.context["section_dots_extra"] == 0
+        assert "course_count" in response.context
+        assert "course_dots" in response.context
 
         html = response.content.decode()
         assert "Student distribution by year level" in html
         assert "Students by year level" in html
+        assert "Students handled" in html
+        assert "No courses yet" in html
+        assert "Faculty" in html
         assert "dashboard-kpi__bar-seg--1" in html
         assert "dashboard-kpi__dots" in html
 
