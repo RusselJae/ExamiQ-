@@ -117,7 +117,9 @@ class TestCoordinatorSignIn:
 class TestCoordinatorDashboard:
     """TC-C02 — Coordinator dashboard."""
 
-    def test_dashboard_renders_with_scope_counts(self, client, coordinator, student):
+    def test_dashboard_renders_with_scope_counts(
+        self, client, coordinator, managed_student
+    ):
         client.force_login(coordinator)
 
         response = client.get(reverse("campus:dashboard"))
@@ -126,6 +128,34 @@ class TestCoordinatorDashboard:
         assert "student_count" in response.context
         assert "professor_count" in response.context
         assert "pending_count" in response.context
+
+    def test_dashboard_kpi_uses_distribution_bar_and_section_dots(
+        self, client, coordinator, managed_student, year_level, managed_section
+    ):
+        client.force_login(coordinator)
+
+        response = client.get(reverse("campus:dashboard"))
+
+        distribution = response.context["students_by_year_level"]
+        assert [row["id"] for row in distribution] == [year_level.pk]
+        assert distribution[0]["count"] == 1
+        assert response.context["section_dots_extra"] == 0
+
+        html = response.content.decode()
+        assert "Student distribution by year level" in html
+        assert "Students by year level" in html
+        assert "dashboard-kpi__bar-seg--1" in html
+        assert "dashboard-kpi__dots" in html
+
+    def test_dashboard_kpi_handles_no_students(self, client, coordinator):
+        client.force_login(coordinator)
+
+        response = client.get(reverse("campus:dashboard"))
+
+        assert response.context["students_by_year_level"] == []
+        html = response.content.decode()
+        assert "No students yet" in html
+        assert "dashboard-kpi__bar-seg" not in html
 
     def test_dashboard_lists_only_managed_programs_sections(
         self, client, coordinator, managed_section, program_section

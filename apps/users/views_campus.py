@@ -144,6 +144,23 @@ class CampusDashboardView(CampusAdminRequiredMixin, TemplateView):
             if context["new_students_count"]
             else "No new students this month"
         )
+        # Distribution shown in the KPI segmented bar. Only year levels that
+        # actually have students are listed, matching the faculty KPI strip.
+        counts_by_year_id = {
+            row["year_level_id"]: row["count"]
+            for row in students.values("year_level_id").annotate(count=Count("id"))
+            if row["year_level_id"] is not None
+        }
+        context["students_by_year_level"] = [
+            {
+                "id": year_level.pk,
+                "name": year_level.name,
+                "count": counts_by_year_id[year_level.pk],
+            }
+            for year_level in YearLevel.objects.filter(
+                pk__in=counts_by_year_id
+            ).order_by("order")
+        ]
         context["active_professor_count"] = professors.filter(is_active=True).count()
         context["professor_subtext"] = (
             f"{context['active_professor_count']} active accounts"

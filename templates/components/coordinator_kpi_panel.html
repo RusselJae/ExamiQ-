@@ -1,64 +1,68 @@
-{# Program Coordinator dashboard KPI strip, matching Faculty/Student. #}
-<section class="dashboard-kpi-panel dashboard-kpi-panel--coordinator mb-6" aria-label="Program summary">
+{# Program Coordinator dashboard KPI strip: student distribution + section tally. #}
+<section class="dashboard-kpi-panel mb-6" aria-label="Program summary">
     <div class="dashboard-kpi dashboard-kpi--primary">
         <span class="dashboard-kpi__watermark" aria-hidden="true">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
         </span>
+
         <div class="dashboard-kpi__body">
             <p class="dashboard-kpi__label">Students</p>
             <div class="dashboard-kpi__value-line">
                 <p class="dashboard-kpi__value">{{ student_count }}</p>
-                <p class="dashboard-kpi__context">{{ student_subtext }}</p>
+                <p class="dashboard-kpi__context">
+                    {% if students_by_year_level %}
+                        across {{ students_by_year_level|length }} year level{{ students_by_year_level|length|pluralize }}
+                    {% else %}
+                        No students yet
+                    {% endif %}
+                </p>
             </div>
-            <div class="dashboard-kpi__dots" role="img" aria-label="{{ student_count }} students">
-                {% for _ in student_dots %}<span class="dashboard-kpi__dot" aria-hidden="true"></span>{% endfor %}
-                {% if student_dots_extra %}<span class="dashboard-kpi__dots-more" aria-hidden="true">+{{ student_dots_extra }}</span>{% endif %}
+
+            {% if students_by_year_level %}
+            <div class="dashboard-kpi__bar" role="img" aria-label="Student distribution by year level">
+                {% for row in students_by_year_level %}
+                {% if row.count %}
+                <span class="dashboard-kpi__bar-seg dashboard-kpi__bar-seg--{{ forloop.counter }}"
+                      style="flex: {{ row.count }} 1 0"></span>
+                {% endif %}
+                {% endfor %}
             </div>
+            <ul class="dashboard-kpi__legend" aria-label="Students by year level">
+                {% for row in students_by_year_level %}
+                {% if row.count %}
+                <li>
+                    <span class="dashboard-kpi__legend-dot dashboard-kpi__legend-dot--{{ forloop.counter }}" aria-hidden="true"></span>
+                    <span>{{ row.name }}</span>
+                    <span class="dashboard-kpi__legend-count" aria-hidden="true">{{ row.count }}</span>
+                </li>
+                {% endif %}
+                {% endfor %}
+            </ul>
+            {% endif %}
         </div>
     </div>
 
     <div class="dashboard-kpi dashboard-kpi--secondary">
         <span class="dashboard-kpi__watermark" aria-hidden="true">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
         </span>
-        <div class="dashboard-kpi__body">
-            <p class="dashboard-kpi__label">Faculty</p>
-            <p class="dashboard-kpi__value">{{ professor_count }}</p>
-            <div class="dashboard-kpi__dots" role="img" aria-label="{{ professor_count }} faculty">
-                {% for _ in professor_dots %}<span class="dashboard-kpi__dot" aria-hidden="true"></span>{% endfor %}
-                {% if professor_dots_extra %}<span class="dashboard-kpi__dots-more" aria-hidden="true">+{{ professor_dots_extra }}</span>{% endif %}
-            </div>
-            <p class="dashboard-kpi__context">{{ professor_subtext }}</p>
-        </div>
-    </div>
 
-    <div class="dashboard-kpi dashboard-kpi--secondary">
-        <span class="dashboard-kpi__watermark" aria-hidden="true">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-        </span>
         <div class="dashboard-kpi__body">
             <p class="dashboard-kpi__label">Sections</p>
             <p class="dashboard-kpi__value">{{ section_count }}</p>
-            <div class="dashboard-kpi__dots" role="img" aria-label="{{ section_count }} sections">
-                {% for _ in section_dots %}<span class="dashboard-kpi__dot" aria-hidden="true"></span>{% endfor %}
-                {% if section_dots_extra %}<span class="dashboard-kpi__dots-more" aria-hidden="true">+{{ section_dots_extra }}</span>{% endif %}
+            <div class="dashboard-kpi__dots" role="img" aria-label="{{ section_count }} section{{ section_count|pluralize }} managed">
+                {% for _ in section_dots %}
+                <span class="dashboard-kpi__dot" aria-hidden="true"></span>
+                {% endfor %}
+                {% if section_dots_extra %}
+                <span class="dashboard-kpi__dots-more" aria-hidden="true">+{{ section_dots_extra }}</span>
+                {% endif %}
             </div>
             <p class="dashboard-kpi__context">Program cohorts managed</p>
-        </div>
-    </div>
-
-    <div class="dashboard-kpi dashboard-kpi--secondary">
-        <span class="dashboard-kpi__watermark" aria-hidden="true">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        </span>
-        <div class="dashboard-kpi__body">
-            <p class="dashboard-kpi__label">Pending approvals</p>
-            <p class="dashboard-kpi__value">{{ pending_count }}</p>
-            <div class="dashboard-kpi__dots" role="img" aria-label="{{ pending_count }} pending approvals">
-                {% for _ in pending_dots %}<span class="dashboard-kpi__dot" aria-hidden="true"></span>{% endfor %}
-                {% if pending_dots_extra %}<span class="dashboard-kpi__dots-more" aria-hidden="true">+{{ pending_dots_extra }}</span>{% endif %}
-            </div>
-            <p class="dashboard-kpi__context">Accounts awaiting review</p>
         </div>
     </div>
 </section>

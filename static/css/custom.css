@@ -28311,47 +28311,6 @@ body.professor-session-review .summary-widget {
     }
 }
 
-/* Coordinator KPI strip + student difficulty/validation notes. */
-.dashboard-kpi-panel--coordinator {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.dashboard-kpi-panel--coordinator .dashboard-kpi {
-    padding: 1.2rem 1.25rem 1.1rem;
-}
-
-.dashboard-kpi-panel--coordinator .dashboard-kpi__value {
-    font-size: clamp(1.9rem, 3vw, 2.6rem);
-}
-
-@media (max-width: 1100px) {
-    .dashboard-kpi-panel--coordinator {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .dashboard-kpi-panel--coordinator .dashboard-kpi:nth-child(3) {
-        border-top: 1px solid rgba(255, 255, 255, 0.16);
-        border-left: none;
-    }
-
-    .dashboard-kpi-panel--coordinator .dashboard-kpi:nth-child(4) {
-        border-top: 1px solid rgba(255, 255, 255, 0.16);
-    }
-}
-
-@media (max-width: 760px) {
-    .dashboard-kpi-panel--coordinator {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .dashboard-kpi-panel--coordinator .dashboard-kpi:nth-child(2),
-    .dashboard-kpi-panel--coordinator .dashboard-kpi:nth-child(3),
-    .dashboard-kpi-panel--coordinator .dashboard-kpi:nth-child(4) {
-        border-top: 1px solid rgba(255, 255, 255, 0.16);
-        border-left: none;
-    }
-}
-
 .exam-auto-diff {
     display: flex;
     flex-direction: column;
