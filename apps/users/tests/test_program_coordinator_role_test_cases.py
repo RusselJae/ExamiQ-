@@ -519,13 +519,12 @@ class TestCoordinatorSectionsAndAssignments:
                 "year_level": year_level.pk,
                 "label": "2",
                 "academic_year": academic_year.pk,
-                "max_students": 30,
             },
         )
 
         assert response.status_code == 302
         assert ProgramSection.objects.filter(
-            program=managed_program, label="2", max_students=30
+            program=managed_program, label="2"
         ).exists()
 
     def test_create_section_rejects_a_non_numeric_label(

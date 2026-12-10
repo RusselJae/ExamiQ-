@@ -1363,14 +1363,12 @@ class ProgramSectionForm(forms.ModelForm):
             "year_level",
             "label",
             "academic_year",
-            "max_students",
         ]
         widgets = {
             "program": forms.Select(attrs={"class": INPUT_CLASS}),
             "year_level": forms.Select(attrs={"class": INPUT_CLASS}),
             "label": forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "1"}),
             "academic_year": forms.Select(attrs={"class": INPUT_CLASS}),
-            "max_students": forms.NumberInput(attrs={"class": INPUT_CLASS, "min": 1}),
         }
 
     def __init__(self, *args, coordinator: User | None = None, **kwargs):
@@ -1416,10 +1414,6 @@ class ProgramSectionBulkForm(forms.Form):
     section_count = forms.IntegerField(
         min_value=1, max_value=50, initial=3, label="Number of sections"
     )
-    max_students = forms.IntegerField(
-        min_value=1, initial=40, label="Max students per section"
-    )
-
     def __init__(self, *args, coordinator: User | None = None, **kwargs):
         self.coordinator = coordinator
         super().__init__(*args, **kwargs)
@@ -1441,7 +1435,6 @@ class ProgramSectionBulkForm(forms.Form):
                 year_level=self.cleaned_data["year_level"],
                 academic_year=self.cleaned_data["academic_year"],
                 label=label,
-                defaults={"max_students": self.cleaned_data["max_students"]},
             )
             if was_created:
                 created.append(section)
