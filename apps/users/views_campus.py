@@ -19,6 +19,8 @@ from django.views.generic import (
 from apps.core.filtering import (
     apply_date_range,
     apply_sort,
+    build_filter_fields,
+    get_filter_param,
     has_active_filters,
     redirect_preserving_filters,
 )
@@ -433,6 +435,14 @@ class CampusSectionListView(SectionManagerRequiredMixin, ListView):
             .select_related("program", "year_level", "academic_year")
             .order_by("program__name", "year_level__order", "label")
         )
+        search = get_filter_param(self.request, "q")
+        if search:
+            qs = qs.filter(
+                Q(label__icontains=search)
+                | Q(year_level__name__icontains=search)
+                | Q(academic_year__label__icontains=search)
+                | Q(program__name__icontains=search)
+            )
         program_id = self.request.GET.get("program", "")
         if program_id.isdigit():
             qs = qs.filter(program_id=int(program_id))
@@ -455,6 +465,51 @@ class CampusSectionListView(SectionManagerRequiredMixin, ListView):
         context["faculty_by_section"] = self._faculty_by_section(
             [section.pk for section in context["sections"]]
         )
+        # Faculty-Courses-style filter bar (search + advanced selects).
+        context["filter_form_fields"] = build_filter_fields(
+            self.request,
+            [
+                {
+                    "type": "search",
+                    "name": "q",
+                    "label": "Search",
+                    "placeholder": "Section, year level, or academic year",
+                },
+                {
+                    "type": "select",
+                    "name": "program",
+                    "label": "Program",
+                    "choices": [
+                        (str(p.pk), p.name) for p in context["programs"]
+                    ],
+                },
+                {
+                    "type": "select",
+                    "name": "year_level",
+                    "label": "Year level",
+                    "choices": [
+                        (str(y.pk), y.name) for y in context["year_levels"]
+                    ],
+                },
+                {
+                    "type": "select",
+                    "name": "academic_year",
+                    "label": "Academic year",
+                    "choices": [
+                        (str(y.pk), y.label) for y in context["academic_years"]
+                    ],
+                },
+            ],
+        )
+        # Overlay/dialog forms (standalone pages remain as no-JS fallback).
+        context["section_form"] = ProgramSectionForm(coordinator=self.request.user)
+        context["bulk_form"] = ProgramSectionBulkForm(coordinator=self.request.user)
+        context["edit_forms"] = {
+            section.pk: ProgramSectionForm(
+                instance=section, coordinator=self.request.user
+            )
+            for section in context["sections"]
+        }
         return context
 
     def _faculty_by_section(self, section_ids: list[int]) -> dict[int, list[str]]:

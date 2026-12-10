@@ -1364,7 +1364,6 @@ class ProgramSectionForm(forms.ModelForm):
             "label",
             "academic_year",
             "max_students",
-            "is_active",
         ]
         widgets = {
             "program": forms.Select(attrs={"class": INPUT_CLASS}),
@@ -1372,7 +1371,6 @@ class ProgramSectionForm(forms.ModelForm):
             "label": forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "1"}),
             "academic_year": forms.Select(attrs={"class": INPUT_CLASS}),
             "max_students": forms.NumberInput(attrs={"class": INPUT_CLASS, "min": 1}),
-            "is_active": forms.CheckboxInput(),
         }
 
     def __init__(self, *args, coordinator: User | None = None, **kwargs):

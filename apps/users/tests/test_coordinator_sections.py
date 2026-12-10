@@ -57,7 +57,12 @@ class TestCoordinatorSectionList:
         assert managed_program.name in content
         assert year_level.name in content
         assert academic_year.label in content
-        assert "All year levels" in content
+        # Faculty-Courses-style filter bar + dialog forms; no Program column.
+        assert "data-filter-bar" in content
+        assert "Section, year level, or academic year" in content
+        assert 'id="section-create-dialog"' in content
+        assert 'id="section-bulk-dialog"' in content
+        assert "<th>Program</th>" not in content
         assert "Academic year" in content
         assert "min-w-[56rem]" in content
         assert "Page 1 of 2" in content
