@@ -252,12 +252,8 @@
 
             {% if hub_subject_selected and not course_subject %}
             <p class="text-xs text-amber-700 mt-3">Link a subject to this course before generating.</p>
-            {% elif hub_subject_selected and not topics %}
-            <p class="text-xs text-amber-700 mt-3">No topics yet. Create one under Topics first.</p>
             {% elif not hub_mode and not course_subject %}
             <p class="text-xs text-amber-700 mt-3">Link a subject to this course before generating.</p>
-            {% elif not hub_mode and not topics %}
-            <p class="text-xs text-amber-700 mt-3">No topics yet. Create one under Topics first.</p>
             {% endif %}
             <input type="hidden" id="settings-topic" name="topic" value="{% if topics %}{{ topics.0.pk }}{% endif %}">
         </div>

@@ -13,6 +13,7 @@ from django.views import View
 from apps.core.audit import log_audit_event
 from apps.users.cor_services import (
     ALLOWED_EXTENSIONS,
+    SCHOOL_MISMATCH_MESSAGE,
     CorAnalysisError,
     analyze_cor_upload,
 )
@@ -56,6 +57,9 @@ class CorAnalyzeView(View):
                 status=503,
             )
 
+        if result.get("school_mismatch"):
+            return JsonResponse({"error": SCHOOL_MISMATCH_MESSAGE}, status=400)
+
         from apps.users.cor_services import store_cor_verification
         from apps.users.services import subject_faculty_options
 
@@ -84,6 +88,7 @@ class CorAnalyzeView(View):
                 "cor_type": result["cor_type"],
                 "suggested_year_level": result["suggested_year_level"],
                 "identity": result.get("identity", {}),
+                "school": result.get("school", ""),
                 "program_mismatch": result.get("program_mismatch", False),
                 "review_url": "",
                 "faculty_list_url": "",

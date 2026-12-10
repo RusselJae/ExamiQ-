@@ -38,6 +38,34 @@ def is_schedule_code(code: str) -> bool:
     return bool(SCHEDULE_CODE_RE.fullmatch(normalize_code(code)))
 
 
+EXPECTED_COR_SCHOOL = "Cavite State University - Bacoor Campus"
+SCHOOL_MISMATCH_MESSAGE = (
+    "This COR is not from Cavite State University - Bacoor Campus. "
+    "Upload your CvSU Bacoor Certificate of Registration."
+)
+
+
+def extract_cor_school(text: str) -> str:
+    """Best-effort school name printed on the COR (first institution-like line)."""
+    for line in (text or "").splitlines():
+        cleaned = re.sub(r"\s+", " ", line).strip(" -:PAGE")
+        if re.search(
+            r"\b(university|college|institute|school|campus)\b", cleaned, re.I
+        ) and len(cleaned) >= 5:
+            return cleaned[:120]
+    return ""
+
+
+def is_expected_cor_school(text: str) -> bool:
+    """True only when the COR names Cavite State University (CvSU), Bacoor."""
+    normalized = re.sub(r"[^a-z0-9]+", " ", (text or "").lower())
+    has_bacoor = " bacoor " in f" {normalized} "
+    has_cvsu = "cavite state" in normalized or bool(
+        re.search(r"\bcvsu\b", normalized)
+    )
+    return bool(has_bacoor and has_cvsu)
+
+
 def classify_cor_type(text: str) -> str:
     """Classify a COR by its printed student type.
 
@@ -372,6 +400,7 @@ def match_cor_rows(rows: list[dict[str, str]]) -> dict:
 def analyze_cor_upload(uploaded_file) -> dict:
     """Full non-persisting analyze pass: read → structure → match."""
     text = extract_cor_text(uploaded_file)
+    school_mismatch = not is_expected_cor_school(text)
     rows = get_cor_subject_analyzer().structure_rows(text)
     if not rows:
         return {
@@ -384,9 +413,13 @@ def analyze_cor_upload(uploaded_file) -> dict:
             "suggested_year_level": None,
             "identity": extract_cor_identity(text),
             "program_mismatch": False,
+            "school": extract_cor_school(text),
+            "school_mismatch": school_mismatch,
         }
     result = match_cor_rows(rows)
     result["ok"] = True
+    result["school"] = extract_cor_school(text)
+    result["school_mismatch"] = school_mismatch
     result["identity"] = extract_cor_identity(text)
     result["rows"] = [
         {"code": r.get("code", ""), "title": r.get("title", "")} for r in rows
@@ -421,6 +454,8 @@ def store_cor_verification(request, uploaded, result: dict) -> None:
         "rows": result.get("rows", []),
         "identity": result.get("identity", {}),
         "program_mismatch": bool(result.get("program_mismatch", False)),
+        "school": result.get("school", ""),
+        "school_mismatch": bool(result.get("school_mismatch", False)),
     }
 
 
@@ -438,6 +473,8 @@ def verify_cor_submission(
             "That COR file changed after we read it. Upload the same file again "
             "so we can verify your details."
         )
+    if bundle.get("school_mismatch"):
+        return SCHOOL_MISMATCH_MESSAGE
     if bundle.get("program_mismatch"):
         return (
             "This COR does not match the Bachelor of Secondary Education major "

@@ -1467,10 +1467,16 @@ class QuestionAIGenerateView(ProfessorCourseMixin, View):
                 .order_by("name")
             )
         if not topics:
-            return JsonResponse(
-                {"error": "Create at least one topic under this course subject first."},
-                status=400,
+            # No topic validation: auto-create one from the uploaded material
+            # so generation can proceed under the course subject.
+            auto_name = (
+                (getattr(document, "display_title", "") or "").strip()[:200]
+                or f"{subject.code} module"
             )
+            auto_topic, _ = Topic.objects.get_or_create(
+                subject=subject, name=auto_name
+            )
+            topics = [auto_topic]
 
         sample = sample_material_for_relevance(document)
         relevance = assess_subject_relevance(sample, subject, topics)

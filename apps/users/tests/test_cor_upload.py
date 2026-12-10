@@ -244,6 +244,7 @@ def test_real_pdf_end_to_end_analyze(client, bsed_program, year_level):
     )
     pdf = _text_layer_pdf(
         [
+            "Cavite State University - Bacoor Campus",
             "CERTIFICATE OF REGISTRATION",
             "Student Type: Regular",
             "BSEM 21 - History of Mathematics",
@@ -278,7 +279,11 @@ class TestCorAnalyzeEndpoint:
         )
         from apps.users import cor_services as cs
 
-        monkeypatch.setattr(cs, "extract_cor_text", lambda f: "BSEM 21 - History")
+        monkeypatch.setattr(
+            cs,
+            "extract_cor_text",
+            lambda f: "Cavite State University - Bacoor Campus\nBSEM 21 - History",
+        )
         fake_analyzer = type(
             "FakeAnalyzer",
             (),
@@ -298,10 +303,39 @@ class TestCorAnalyzeEndpoint:
         assert data["matched"][0]["subject_id"] == subject.id
         assert "faculty" in data["matched"][0]
 
+    def test_analyze_rejects_cor_from_other_school(
+        self, client, catalog_program, monkeypatch
+    ):
+        from apps.users import cor_services as cs
+
+        monkeypatch.setattr(
+            cs,
+            "extract_cor_text",
+            lambda f: "Polytechnic University of the Philippines\nBSEM 21 - History",
+        )
+        fake_analyzer = type(
+            "FakeAnalyzer",
+            (),
+            {
+                "structure_rows": lambda self, text: [
+                    {"code": "BSEM 21", "title": "History of Mathematics"}
+                ]
+            },
+        )()
+        monkeypatch.setattr(cs, "get_cor_subject_analyzer", lambda: fake_analyzer)
+        response = self.post_cor(client)
+
+        assert response.status_code == 400
+        assert "Cavite State University - Bacoor Campus" in response.json()["error"]
+
     def test_analyze_flags_non_bsed_courses(self, client, catalog_program, monkeypatch):
         from apps.users import cor_services as cs
 
-        monkeypatch.setattr(cs, "extract_cor_text", lambda f: "BSIT 11 - Computing")
+        monkeypatch.setattr(
+            cs,
+            "extract_cor_text",
+            lambda f: "Cavite State University - Bacoor Campus\nBSIT 11 - Computing",
+        )
         fake_analyzer = type(
             "FakeAnalyzer",
             (),
@@ -327,7 +361,11 @@ class TestCorAnalyzeEndpoint:
         _make_subject(program, year_level, "BSEM 21", "History of Mathematics")
         from apps.users import cor_services as cs
 
-        monkeypatch.setattr(cs, "extract_cor_text", lambda f: "mixed rows")
+        monkeypatch.setattr(
+            cs,
+            "extract_cor_text",
+            lambda f: "Cavite State University - Bacoor Campus\nmixed rows",
+        )
         fake_analyzer = type(
             "FakeAnalyzer",
             (),

@@ -10,14 +10,37 @@
     </div>
 </div>
 
-<div class="overview-kpi-grid mb-6">
-    <div class="overview-kpi-grid__item">
-        {% include "components/overview_stat_card.html" with value=management_stats.course_count label="Courses" icon="book" variant="teal" %}
+{# Same dark-green 2-tile KPI style as the faculty dashboard. #}
+<section class="dashboard-kpi-panel mb-6" aria-label="Program summary">
+    <div class="dashboard-kpi dashboard-kpi--primary">
+        <span class="dashboard-kpi__watermark" aria-hidden="true">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </span>
+        <div class="dashboard-kpi__body">
+            <p class="dashboard-kpi__label">Courses</p>
+            <p class="dashboard-kpi__value">{{ management_stats.course_count }}</p>
+            <div class="dashboard-kpi__dots" role="img" aria-label="{{ management_stats.course_count }} course{{ management_stats.course_count|pluralize }} in your program">
+                {% for _ in management_stats.course_dots %}<span class="dashboard-kpi__dot" aria-hidden="true"></span>{% endfor %}
+                {% if management_stats.course_dots_extra %}<span class="dashboard-kpi__dots-more" aria-hidden="true">+{{ management_stats.course_dots_extra }}</span>{% endif %}
+            </div>
+            <p class="dashboard-kpi__context">{% if management_stats.course_count %}Courses in your program{% else %}No courses yet{% endif %}</p>
+        </div>
     </div>
-    <div class="overview-kpi-grid__item">
-        {% include "components/overview_stat_card.html" with value=management_stats.faculty_count label="Faculty" icon="users" variant="blue" %}
+    <div class="dashboard-kpi dashboard-kpi--secondary">
+        <span class="dashboard-kpi__watermark" aria-hidden="true">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        </span>
+        <div class="dashboard-kpi__body">
+            <p class="dashboard-kpi__label">Faculty</p>
+            <p class="dashboard-kpi__value">{{ management_stats.faculty_count }}</p>
+            <div class="dashboard-kpi__dots" role="img" aria-label="{{ management_stats.faculty_count }} active faculty member{{ management_stats.faculty_count|pluralize }}">
+                {% for _ in management_stats.faculty_dots %}<span class="dashboard-kpi__dot" aria-hidden="true"></span>{% endfor %}
+                {% if management_stats.faculty_dots_extra %}<span class="dashboard-kpi__dots-more" aria-hidden="true">+{{ management_stats.faculty_dots_extra }}</span>{% endif %}
+            </div>
+            <p class="dashboard-kpi__context">{% if management_stats.faculty_count %}Active faculty accounts{% else %}No faculty yet{% endif %}</p>
+        </div>
     </div>
-</div>
+</section>
 
 {% if management_stats.pending_count %}
 <div class="campus-alert mb-6">
@@ -56,6 +79,16 @@
                 <span class="campus-action-item__body">
                     <span class="campus-action-item__title">Faculty sections ({{ management_stats.section_count }})</span>
                     <span class="campus-action-item__desc">Assign faculty to a course and section</span>
+                </span>
+                <svg class="campus-action-item__chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </a>
+            <a href="{% url 'campus:section_list' %}" class="campus-action-item">
+                <span class="campus-action-item__icon campus-action-item__icon--sections" aria-hidden="true">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </span>
+                <span class="campus-action-item__body">
+                    <span class="campus-action-item__title">Sections ({{ management_stats.section_count }})</span>
+                    <span class="campus-action-item__desc">Create and manage student sections for registration</span>
                 </span>
                 <svg class="campus-action-item__chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
             </a>

@@ -58,6 +58,14 @@ class ChairpersonDashboardView(ChairpersonRequiredMixin, TemplateView):
                 program__in=programs, is_active=True
             ).count(),
         }
+        stats = context["management_stats"]
+        for prefix, count in (
+            ("course", stats["course_count"]),
+            ("faculty", stats["faculty_count"]),
+        ):
+            dot_count = min(count, 12)
+            stats[f"{prefix}_dots"] = list(range(dot_count))
+            stats[f"{prefix}_dots_extra"] = max(count - dot_count, 0)
         context["all_programs"] = [
             {"slug": slug, "name": name} for slug, name, _dept in PROGRAM_DEFINITIONS
         ]

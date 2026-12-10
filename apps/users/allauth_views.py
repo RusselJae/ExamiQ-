@@ -147,14 +147,18 @@ class ExamiQSignupView(ClearPendingLoginCodeMixin, allauth_views.SignupView):
         from apps.users.section_services import get_current_academic_year
 
         current_year = get_current_academic_year()
-        sections = (
-            ProgramSection.objects.filter(
-                program__slug=_User.HomeDegreeProgram.BSED_MATH,
-                academic_year=current_year,
-                is_active=True,
-            )
-            .select_related("year_level")
-            .order_by("year_level__order", "label")
+        sections = ProgramSection.objects.filter(
+            program__slug=_User.HomeDegreeProgram.BSED_MATH,
+            is_active=True,
+        )
+        if current_year:
+            current_sections = sections.filter(academic_year=current_year)
+            # Newly created sections default to the current year; fall back to
+            # all active sections so registration never comes up empty.
+            if current_sections.exists():
+                sections = current_sections
+        sections = sections.select_related("year_level").order_by(
+            "year_level__order", "label"
         )
         sections_by_year: dict[str, list[dict]] = {}
         for section in sections:

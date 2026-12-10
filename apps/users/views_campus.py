@@ -22,7 +22,7 @@ from apps.core.filtering import (
     has_active_filters,
     redirect_preserving_filters,
 )
-from apps.core.mixins import CampusAdminRequiredMixin
+from apps.core.mixins import CampusAdminRequiredMixin, SectionManagerRequiredMixin
 from apps.questions.models import Subject, YearLevel
 from apps.users.assignment_services import (
     annotate_users_with_section_labels,
@@ -54,6 +54,16 @@ def _managed_programs(user: User):
     if user.role == User.Role.PROGRAM_COORDINATOR and user.department_id:
         return programs.filter(managing_department=user.department)
     return programs.none()
+
+
+def _section_programs(user: User):
+    """Programs whose sections this user may manage (coordinator/chairperson)."""
+    programs = _managed_programs(user)
+    if programs.exists():
+        return programs
+    if user.department_id:
+        return Program.objects.filter(managing_department=user.department)
+    return programs
 
 
 def _managed_users(user: User):
@@ -411,7 +421,7 @@ class CampusRejectUserView(CampusAdminRequiredMixin, View):
         return redirect_preserving_filters(request, "campus:user_list")
 
 
-class CampusSectionListView(CampusAdminRequiredMixin, ListView):
+class CampusSectionListView(SectionManagerRequiredMixin, ListView):
     template_name = "campus/sections/list.html"
     context_object_name = "sections"
     paginate_by = 25
@@ -419,7 +429,7 @@ class CampusSectionListView(CampusAdminRequiredMixin, ListView):
     def get_queryset(self):
         qs = (
             ProgramSection.queryset_with_counts()
-            .filter(program__in=_managed_programs(self.request.user))
+            .filter(program__in=_section_programs(self.request.user))
             .select_related("program", "year_level", "academic_year")
             .order_by("program__name", "year_level__order", "label")
         )
@@ -436,7 +446,7 @@ class CampusSectionListView(CampusAdminRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["programs"] = _managed_programs(self.request.user).order_by("name")
+        context["programs"] = _section_programs(self.request.user).order_by("name")
         context["year_levels"] = YearLevel.objects.order_by("order")
         context["academic_years"] = AcademicYear.objects.all().order_by("-label")
         context["program_filter"] = self.request.GET.get("program", "")
@@ -470,7 +480,7 @@ class CampusSectionListView(CampusAdminRequiredMixin, ListView):
         return by_section
 
 
-class CampusSectionCreateView(CampusAdminRequiredMixin, CreateView):
+class CampusSectionCreateView(SectionManagerRequiredMixin, CreateView):
     model = ProgramSection
     form_class = ProgramSectionForm
     template_name = "campus/sections/form.html"
@@ -486,7 +496,7 @@ class CampusSectionCreateView(CampusAdminRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class CampusSectionUpdateView(CampusAdminRequiredMixin, UpdateView):
+class CampusSectionUpdateView(SectionManagerRequiredMixin, UpdateView):
     model = ProgramSection
     form_class = ProgramSectionForm
     template_name = "campus/sections/form.html"
@@ -494,7 +504,7 @@ class CampusSectionUpdateView(CampusAdminRequiredMixin, UpdateView):
 
     def get_queryset(self):
         return ProgramSection.objects.filter(
-            program__in=_managed_programs(self.request.user)
+            program__in=_section_programs(self.request.user)
         )
 
     def get_form_kwargs(self):
@@ -507,7 +517,7 @@ class CampusSectionUpdateView(CampusAdminRequiredMixin, UpdateView):
         return super().form_valid(form)
 
 
-class CampusSectionBulkCreateView(CampusAdminRequiredMixin, FormView):
+class CampusSectionBulkCreateView(SectionManagerRequiredMixin, FormView):
     template_name = "campus/sections/bulk_form.html"
     form_class = ProgramSectionBulkForm
     success_url = reverse_lazy("campus:section_list")

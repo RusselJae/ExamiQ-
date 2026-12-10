@@ -57,6 +57,22 @@ class CampusAdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
         )
 
 
+class SectionManagerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """Allow coordinators/chairpersons to manage student sections."""
+
+    def test_func(self) -> bool:
+        user = self.request.user
+        return user.is_authenticated and (
+            user.is_superuser
+            or user.role
+            in {
+                User.Role.PROGRAM_COORDINATOR,
+                User.Role.CAMPUS_ADMIN,
+                User.Role.CHAIRPERSON,
+            }
+        )
+
+
 class AcademicManagerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     """Allow program coordinators and legacy chairpersons to manage teaching loads."""
 
