@@ -428,6 +428,43 @@ class ReviewSetupView(StudentRequiredMixin, View):
         year_tabs = sorted(
             year_tabs_by_id.values(), key=lambda row: (row["order"], row["name"])
         )
+        # Concepts to Review tab (embedded in Start Review, not a separate module).
+        from apps.analytics.concept_review_services import (
+            build_concept_card_context,
+            concept_status_counts,
+            list_concept_reviews,
+        )
+        from apps.analytics.models import ConceptReview
+
+        concept_status = self.request.GET.get("concept_status", "") or self.request.GET.get(
+            "status", ""
+        )
+        if concept_status not in {
+            ConceptReview.Status.NEEDS_REVIEW,
+            ConceptReview.Status.PRACTICING,
+            ConceptReview.Status.RESOLVED,
+        }:
+            concept_status = ""
+        concept_reviews = list_concept_reviews(
+            self.request.user, status=concept_status or None
+        )
+        if not concept_status:
+            concept_reviews = concept_reviews.exclude(
+                status=ConceptReview.Status.RESOLVED
+            )
+        concept_counts = concept_status_counts(self.request.user)
+        concepts_context = {
+            "concept_cards": [
+                build_concept_card_context(review) for review in concept_reviews
+            ],
+            "concept_counts": concept_counts,
+            "concept_status": concept_status,
+            "concept_active_count": concept_counts.get("active", 0),
+            "concepts_tab_active": bool(
+                self.request.GET.get("concepts") == "1" or concept_status
+            ),
+        }
+
         student_year_id = self.request.user.year_level_id
         known_year_ids = {row["id"] for row in year_tabs}
         if student_year_id in known_year_ids:
@@ -461,6 +498,7 @@ class ReviewSetupView(StudentRequiredMixin, View):
             "max_total_questions": MAX_TOTAL_QUESTIONS,
             "timer_locked_by_instructor": timer_locked,
             "instructor_timer_seconds": locked_seconds,
+            **concepts_context,
             **extra,
         }
 

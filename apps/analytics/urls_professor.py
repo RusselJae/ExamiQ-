@@ -33,6 +33,11 @@ urlpatterns = [
         name="pending_account_add",
     ),
     path(
+        "pending-accounts/<int:pk>/remove/",
+        pending_account_views.FacultyPendingAccountDeleteView.as_view(),
+        name="pending_account_remove",
+    ),
+    path(
         "pending-accounts/lookup/",
         pending_account_views.FacultyPendingAccountLookupView.as_view(),
         name="pending_account_lookup",

@@ -202,7 +202,7 @@ class TestLearnTryPractice:
         card = build_concept_card_context(review)
         assert card["badge"] == "Likely misconception"
         assert "Start review" in card["cta"]
-        assert card["handnote"] == "Marked Sure but Missed 1 time"
+        assert card["handnote"] == "Marked Confident but Missed 1 time"
         assert "Same wrong answer" not in card["miss_blurb"]
 
 

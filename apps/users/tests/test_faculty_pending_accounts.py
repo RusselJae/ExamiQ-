@@ -67,6 +67,21 @@ class TestFacultyPendingAccounts:
         assert data["found"] is True
         assert data["name"] == "Maria Clara"
 
+    def test_faculty_removes_unclaimed_pending_account(self, client, professor):
+        entry = PendingStudentRegistration.objects.create(
+            student_number="202400009",
+            student_name="To Remove",
+            created_by=professor,
+        )
+        client.force_login(professor)
+
+        response = client.post(
+            reverse("analytics_professor:pending_account_remove", args=[entry.pk])
+        )
+
+        assert response.status_code == 302
+        assert not PendingStudentRegistration.objects.filter(pk=entry.pk).exists()
+
     def test_coordinator_cannot_access_faculty_pending_accounts(
         self, client, chairperson
     ):

@@ -16,7 +16,7 @@
 </div>
 
 <div class="coord-table-wrap">
-<table class="data-table w-full min-w-[56rem]">
+<table class="data-table sections-table w-full min-w-[56rem]">
     <thead>
         <tr>
             <th>Section</th>
@@ -30,13 +30,13 @@
     <tbody>
         {% for section in sections %}
         <tr>
-            <td class="font-medium text-examiq-navy">{{ section.display_label }}</td>
+            <td class="sections-table__section font-medium text-examiq-navy">{{ section.display_label }}</td>
             <td class="text-examiq-slate">{{ section.year_level.name }}</td>
             <td class="text-examiq-slate">{{ section.academic_year.label }}</td>
             <td>{{ section.student_count }}</td>
-            <td class="text-examiq-slate">
+            <td class="sections-table__faculty text-examiq-slate">
                 {% with faculty=faculty_by_section|get_item:section.pk %}
-                {% if faculty %}{{ faculty|join:", " }}{% else %}—{% endif %}
+                {% if faculty %}<span title="{{ faculty|join:", " }}">{{ faculty|join:", " }}</span>{% else %}—{% endif %}
                 {% endwith %}
             </td>
             <td class="whitespace-nowrap text-right">

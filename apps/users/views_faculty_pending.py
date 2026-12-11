@@ -6,7 +6,7 @@ import re
 
 from django.contrib import messages
 from django.http import JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.generic import ListView
 
@@ -122,6 +122,26 @@ class FacultyPendingAccountCreateView(ProfessorRequiredMixin, View):
     @staticmethod
     def _digits(value: str) -> str:
         return re.sub(r"\D", "", value or "")
+
+
+class FacultyPendingAccountDeleteView(ProfessorRequiredMixin, View):
+    """Remove an unclaimed pending student number."""
+
+    def post(self, request, pk):
+        entry = get_object_or_404(
+            PendingStudentRegistration, pk=pk, claimed_by__isnull=True
+        )
+        number = entry.student_number
+        entry.delete()
+        log_audit_event(
+            request.user,
+            AuditLog.Action.USER_APPROVE,
+            message=f"Removed pending account {number}",
+            target_type="PendingStudentRegistration",
+            target_id=pk,
+        )
+        messages.success(request, f"Removed pending account {number}.")
+        return redirect("analytics_professor:pending_account_list")
 
 
 class FacultyPendingAccountLookupView(ProfessorRequiredMixin, View):

@@ -29,6 +29,7 @@
                     <th>Student name</th>
                     <th>Student type</th>
                     <th>Added</th>
+                    <th class="text-right">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -38,6 +39,12 @@
                     <td>{{ account.student_name|default:"—" }}</td>
                     <td>{% if account.is_irregular %}Irregular{% else %}Regular{% endif %}</td>
                     <td class="text-examiq-slate">{{ account.created_at|date:"M j, Y" }}</td>
+                    <td class="whitespace-nowrap text-right">
+                        <form method="post" action="{% url 'analytics_professor:pending_account_remove' account.pk %}" class="inline" data-confirm-message="Remove pending student number {{ account.student_number }}? They will no longer be able to sign up with it until it is added again." data-confirm-title="Remove pending account" data-confirm-label="Remove">
+                            {% csrf_token %}
+                            <button type="submit" class="text-sm text-examiq-mistake">Remove</button>
+                        </form>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>

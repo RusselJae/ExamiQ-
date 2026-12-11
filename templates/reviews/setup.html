@@ -10,6 +10,16 @@
 {% block content %}
 {% include "components/page_header.html" with title="Start a timed exam" subtitle="Pick your subjects, set the timer, and rate how sure you are." %}
 
+<nav class="setup-main-tabs" role="tablist" aria-label="Start review">
+    <button type="button" role="tab" data-setup-tab="exam"
+            class="setup-main-tab{% if not concepts_tab_active %} is-active{% endif %}"
+            aria-selected="{% if not concepts_tab_active %}true{% else %}false{% endif %}">Start Exam</button>
+    <button type="button" role="tab" data-setup-tab="concepts"
+            class="setup-main-tab{% if concepts_tab_active %} is-active{% endif %}"
+            aria-selected="{% if concepts_tab_active %}true{% else %}false{% endif %}">Concepts to Review{% if concept_active_count %} <span class="setup-main-tab__badge">{{ concept_active_count }}</span>{% endif %}</button>
+</nav>
+
+<div data-setup-panel="exam"{% if concepts_tab_active %} hidden{% endif %}>
 {% if setup_eligibility and not setup_eligibility.eligible %}
 <div class="bento-card p-6 mb-4">
     <p class="text-examiq-slate">{{ setup_eligibility.message }}</p>
@@ -358,6 +368,13 @@
         </div>
 </form>
 {% endif %}
+</div>
+
+<div data-setup-panel="concepts"{% if not concepts_tab_active %} hidden{% endif %}>
+    <div class="student-panel">
+    {% include "components/concept_review_list.html" with concept_chips_base="?concepts=1" %}
+    </div>
+</div>
 
 {% if setup_eligibility.eligible and not no_exams_available %}
 {% include "reviews/partials/pre_exam_modals.html" %}
@@ -365,6 +382,8 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/setup-tabs.js' %}"></script>
+<script src="{% static 'js/concept-review-filter.js' %}" defer></script>
 {% if setup_eligibility.eligible and not no_exams_available %}
 <script src="{% static 'js/pre-exam-modals.js' %}"></script>
 <script src="{% static 'js/review-setup-ui.js' %}?v=20261206a"></script>

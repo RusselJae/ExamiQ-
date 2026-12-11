@@ -1355,17 +1355,43 @@ class ExamiQChangePasswordForm(ChangePasswordForm):
         self.user.save(update_fields=["password_changed_at"])
 
 
+def _default_section_program(coordinator: User | None = None) -> Program | None:
+    """The single BSED-Math program sections belong to (no program picker)."""
+    program = Program.objects.filter(slug=User.HomeDegreeProgram.BSED_MATH).first()
+    if program:
+        return program
+    if coordinator and coordinator.department_id:
+        return (
+            Program.objects.filter(managing_department=coordinator.department)
+            .order_by("name")
+            .first()
+        )
+    return Program.objects.order_by("name").first()
+
+
+def _ensure_academic_year_options() -> None:
+    """Auto-create a window of academic years so the picker is never stuck
+    on a single year (rows are created on save-path form init)."""
+    from django.utils import timezone
+
+    current_year = AcademicYear.get_current() or get_current_academic_year()
+    start = timezone.now().year - 3
+    if current_year and current_year.label[:4].isdigit():
+        start = min(start, int(current_year.label[:4]))
+    for year in range(start, start + 9):
+        AcademicYear.objects.get_or_create(label=f"{year}-{year + 1}")
+
+
 class ProgramSectionForm(forms.ModelForm):
     class Meta:
         model = ProgramSection
         fields = [
-            "program",
             "year_level",
             "label",
             "academic_year",
         ]
+        labels = {"label": "Section Label"}
         widgets = {
-            "program": forms.Select(attrs={"class": INPUT_CLASS}),
             "year_level": forms.Select(attrs={"class": INPUT_CLASS}),
             "label": forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "1"}),
             "academic_year": forms.Select(attrs={"class": INPUT_CLASS}),
@@ -1374,11 +1400,10 @@ class ProgramSectionForm(forms.ModelForm):
     def __init__(self, *args, coordinator: User | None = None, **kwargs):
         self.coordinator = coordinator
         super().__init__(*args, **kwargs)
-        programs = Program.objects.all()
-        if coordinator and coordinator.department_id:
-            programs = programs.filter(managing_department=coordinator.department)
-        self.fields["program"].queryset = programs.order_by("name")
+        if not self.instance.program_id:
+            self.instance.program = _default_section_program(coordinator)
         self.fields["year_level"].queryset = YearLevel.objects.all().order_by("order")
+        _ensure_academic_year_options()
         self.fields["academic_year"].queryset = AcademicYear.objects.all().order_by(
             "-label"
         )
@@ -1399,10 +1424,6 @@ class ProgramSectionForm(forms.ModelForm):
 
 
 class ProgramSectionBulkForm(forms.Form):
-    program = forms.ModelChoiceField(
-        queryset=Program.objects.all().order_by("name"),
-        label="Program",
-    )
     year_level = forms.ModelChoiceField(
         queryset=YearLevel.objects.all().order_by("order"),
         label="Year level",
@@ -1418,20 +1439,21 @@ class ProgramSectionBulkForm(forms.Form):
         self.coordinator = coordinator
         super().__init__(*args, **kwargs)
         _style_fields(self)
-        if coordinator and coordinator.department_id:
-            self.fields["program"].queryset = Program.objects.filter(
-                managing_department=coordinator.department
-            ).order_by("name")
+        _ensure_academic_year_options()
+        self.fields["academic_year"].queryset = AcademicYear.objects.all().order_by(
+            "-label"
+        )
         current = get_current_academic_year()
         if current:
             self.fields["academic_year"].initial = current.pk
 
     def save(self) -> list[ProgramSection]:
+        program = _default_section_program(self.coordinator)
         labels = [str(i + 1) for i in range(self.cleaned_data["section_count"])]
         created = []
         for label in labels:
             section, was_created = ProgramSection.objects.get_or_create(
-                program=self.cleaned_data["program"],
+                program=program,
                 year_level=self.cleaned_data["year_level"],
                 academic_year=self.cleaned_data["academic_year"],
                 label=label,
