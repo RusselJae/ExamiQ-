@@ -12,7 +12,6 @@
 <div class="coord-panel__toolbar">
     {% include "components/filter_bar.html" %}
     <button type="button" class="btn-primary btn-primary-sm" data-section-dialog-open="section-create-dialog">Add section</button>
-    <button type="button" class="btn-secondary btn-primary-sm" data-section-dialog-open="section-bulk-dialog">Bulk create</button>
 </div>
 
 <div class="coord-table-wrap">
@@ -61,31 +60,47 @@
         <button type="button" class="coord-dialog__close" data-section-dialog-close aria-label="Close">✕</button>
     </div>
     <div class="coord-dialog__body">
-        <p class="text-sm text-examiq-slate">Define a cohort section for student registration.</p>
+        <p class="text-sm text-examiq-slate">Define cohort sections for student registration. Add as many rows as you need — they share one academic year.</p>
         <form method="post" action="{% url 'campus:section_create' %}" class="mt-4">
             {% csrf_token %}
-            {{ section_form|crispy }}
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-examiq-slate mb-1" for="section-create-academic-year">Academic year <span class="asteriskField">*</span></label>
+                {{ section_form.academic_year }}
+            </div>
+            <div data-section-rows>
+                <div class="section-entry-row" data-section-row>
+                    <div class="flex-1">
+                        <label class="block text-xs font-medium text-examiq-slate mb-1">Section Label <span class="asteriskField">*</span>
+                            <input type="text" name="label" maxlength="10" placeholder="1" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-examiq-navy" required>
+                        </label>
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-xs font-medium text-examiq-slate mb-1">Year level <span class="asteriskField">*</span>
+                            {{ section_form.year_level }}
+                        </label>
+                    </div>
+                    <button type="button" class="btn-secondary btn-primary-sm" data-section-row-remove aria-label="Remove row" hidden>✕</button>
+                </div>
+            </div>
+            <template id="section-row-template">
+                <div class="section-entry-row" data-section-row>
+                    <div class="flex-1">
+                        <label class="block text-xs font-medium text-examiq-slate mb-1">Section Label <span class="asteriskField">*</span>
+                            <input type="text" name="label" maxlength="10" placeholder="1" class="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-examiq-navy" required>
+                        </label>
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-xs font-medium text-examiq-slate mb-1">Year level <span class="asteriskField">*</span>
+                            {{ section_form.year_level }}
+                        </label>
+                    </div>
+                    <button type="button" class="btn-secondary btn-primary-sm" data-section-row-remove aria-label="Remove row">✕</button>
+                </div>
+            </template>
+            <button type="button" class="btn-secondary btn-primary-sm mt-2" data-section-row-add>+ Add another section</button>
             <div class="coord-dialog__actions">
                 <button type="button" class="btn-secondary btn-primary-sm" data-section-dialog-close>Cancel</button>
                 <button type="submit" class="btn-primary btn-primary-sm">Save</button>
-            </div>
-        </form>
-    </div>
-</dialog>
-
-<dialog class="coord-dialog" id="section-bulk-dialog" aria-labelledby="section-bulk-title">
-    <div class="coord-dialog__head">
-        <h2 class="coord-dialog__title" id="section-bulk-title">Bulk Create Sections</h2>
-        <button type="button" class="coord-dialog__close" data-section-dialog-close aria-label="Close">✕</button>
-    </div>
-    <div class="coord-dialog__body">
-        <p class="text-sm text-examiq-slate">Auto-create sections for a program and year level.</p>
-        <form method="post" action="{% url 'campus:section_bulk' %}" class="mt-4">
-            {% csrf_token %}
-            {{ bulk_form|crispy }}
-            <div class="coord-dialog__actions">
-                <button type="button" class="btn-secondary btn-primary-sm" data-section-dialog-close>Cancel</button>
-                <button type="submit" class="btn-primary btn-primary-sm">Create sections</button>
             </div>
         </form>
     </div>
@@ -115,4 +130,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/section-dialogs.js' %}"></script>
+<script src="{% static 'js/section-create-rows.js' %}"></script>
 {% endblock %}

@@ -28497,6 +28497,22 @@ body.professor-session-review .summary-widget {
     white-space: nowrap;
 }
 
+/* Multi-row section entry (Add Section dialog) */
+.section-entry-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.6rem;
+    margin-bottom: 0.7rem;
+}
+
+.section-entry-row select {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
+}
+
 /* Saved Questions bulk actions: Deactivate red, Reactivate green */
 .btn-danger-solid {
     display: inline-flex;
@@ -28532,6 +28548,11 @@ body.professor-session-review .summary-widget {
     background: #15803d;
 }
 
+/* Extra bottom spacing under the bulk activate/deactivate buttons */
+.questions-bulk-bar__actions {
+    padding-bottom: 0.65rem;
+}
+
 /* Session Complete: compact, no stretched whitespace */
 .session-complete-page {
     padding-bottom: 1rem;
@@ -28561,4 +28582,132 @@ body.professor-session-review .summary-widget {
 
 .session-complete-side {
     gap: 0.75rem;
+}
+
+/* Action Plan: full-width amber panel under the Session Complete columns */
+.session-complete-plan-slot {
+    margin-top: 1rem;
+}
+
+.session-complete-plan-notice {
+    margin: 0;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid #fcd34d;
+    border-radius: 0.75rem;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.session-complete-plan-notice a {
+    color: #92400e;
+    text-decoration: underline;
+}
+
+.retake-plan-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.75rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid #f59e0b;
+    border-radius: 1rem;
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    color: #78350f;
+}
+
+.retake-plan-panel__head {
+    flex: 1 1 15rem;
+    min-width: 0;
+}
+
+.retake-plan-panel__eyebrow {
+    margin: 0;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #b45309;
+}
+
+.retake-plan-panel__title {
+    margin: 0.3rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #78350f;
+}
+
+.retake-plan-panel__text {
+    margin: 0.4rem 0 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: #92400e;
+}
+
+.retake-plan-panel__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+}
+
+.retake-plan-panel__body {
+    flex: 2 1 22rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.retake-plan-panel__steps {
+    margin: 0;
+    padding-left: 1.15rem;
+    columns: 2;
+    column-gap: 1.75rem;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: #78350f;
+}
+
+.retake-plan-panel__steps li {
+    break-inside: avoid;
+    margin-bottom: 0.25rem;
+}
+
+.retake-plan-panel__steps span {
+    color: #b45309;
+}
+
+.retake-plan-panel__label {
+    margin: 0 0 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #b45309;
+}
+
+.retake-plan-panel__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.retake-plan-panel__chips li {
+    padding: 0.28rem 0.65rem;
+    border: 1px solid #fcd34d;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.65);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #92400e;
+}
+
+@media (max-width: 640px) {
+    .retake-plan-panel__steps {
+        columns: 1;
+    }
 }

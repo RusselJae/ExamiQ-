@@ -61,7 +61,8 @@ class TestCoordinatorSectionList:
         assert "data-filter-bar" in content
         assert "Section, year level, or academic year" in content
         assert 'id="section-create-dialog"' in content
-        assert 'id="section-bulk-dialog"' in content
+        assert 'id="section-row-template"' in content
+        assert "Bulk create" not in content
         assert "<th>Program</th>" not in content
         assert "Academic year" in content
         assert "min-w-[56rem]" in content

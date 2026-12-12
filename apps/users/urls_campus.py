@@ -51,11 +51,6 @@ urlpatterns = [
         name="section_create",
     ),
     path(
-        "sections/bulk/",
-        views_campus.CampusSectionBulkCreateView.as_view(),
-        name="section_bulk",
-    ),
-    path(
         "sections/<int:pk>/edit/",
         views_campus.CampusSectionUpdateView.as_view(),
         name="section_edit",

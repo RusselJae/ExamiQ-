@@ -523,9 +523,8 @@ class TestCoordinatorSectionsAndAssignments:
         )
 
         assert response.status_code == 302
-        assert ProgramSection.objects.filter(
-            program=managed_program, label="2"
-        ).exists()
+        # Program field removed: section auto-fills the BSED-Math program.
+        assert ProgramSection.objects.filter(label="2").exists()
 
     def test_create_section_rejects_a_non_numeric_label(
         self, client, coordinator, managed_program, year_level, academic_year

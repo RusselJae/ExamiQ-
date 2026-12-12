@@ -40,7 +40,6 @@ from apps.users.forms import (
     AcademicYearForm,
     CampusChairpersonCreateForm,
     CampusProfessorCreateForm,
-    ProgramSectionBulkForm,
     ProgramSectionForm,
 )
 from apps.users.models import AcademicTerm, AcademicYear, Program, ProgramSection, User
@@ -503,7 +502,6 @@ class CampusSectionListView(SectionManagerRequiredMixin, ListView):
         )
         # Overlay/dialog forms (standalone pages remain as no-JS fallback).
         context["section_form"] = ProgramSectionForm(coordinator=self.request.user)
-        context["bulk_form"] = ProgramSectionBulkForm(coordinator=self.request.user)
         context["edit_forms"] = {
             section.pk: ProgramSectionForm(
                 instance=section, coordinator=self.request.user
@@ -536,9 +534,12 @@ class CampusSectionListView(SectionManagerRequiredMixin, ListView):
 
 
 class CampusSectionCreateView(SectionManagerRequiredMixin, CreateView):
+    """Create one or more sections (repeated label + year_level rows,
+    one shared academic year) — replaces the former bulk-create flow."""
+
     model = ProgramSection
     form_class = ProgramSectionForm
-    template_name = "campus/sections/form.html"
+    template_name = "campus/sections/create_form.html"
     success_url = reverse_lazy("campus:section_list")
 
     def get_form_kwargs(self):
@@ -546,9 +547,55 @@ class CampusSectionCreateView(SectionManagerRequiredMixin, CreateView):
         kwargs["coordinator"] = self.request.user
         return kwargs
 
-    def form_valid(self, form):
-        messages.success(self.request, "Section created.")
-        return super().form_valid(form)
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["row_forms"] = kwargs.get("row_forms") or [context["form"]]
+        return context
+
+    def post(self, request, *args, **kwargs):
+        labels = request.POST.getlist("label")
+        year_levels = request.POST.getlist("year_level")
+        academic_year = request.POST.get("academic_year", "")
+        pairs = [
+            (label.strip(), year)
+            for label, year in zip(labels, year_levels)
+            if label.strip() or str(year).strip()
+        ]
+        if not pairs:
+            messages.error(request, "Add at least one section label and year level.")
+            return redirect("campus:section_create")
+        forms = []
+        for label, year_level in pairs:
+            forms.append(
+                ProgramSectionForm(
+                    data={
+                        "label": label,
+                        "year_level": year_level,
+                        "academic_year": academic_year,
+                    },
+                    coordinator=request.user,
+                )
+            )
+        if all(form.is_valid() for form in forms):
+            for form in forms:
+                form.save()
+            messages.success(
+                request,
+                f"Created {len(forms)} section(s)."
+                if len(forms) > 1
+                else "Section created.",
+            )
+            return redirect("campus:section_list")
+        errors = "; ".join(
+            f"Row {index}: {form.errors.as_text()}"
+            for index, form in enumerate(forms, start=1)
+            if form.errors
+        )
+        messages.error(request, errors)
+        self.object = None
+        return self.render_to_response(
+            self.get_context_data(form=forms[0], row_forms=forms)
+        )
 
 
 class CampusSectionUpdateView(SectionManagerRequiredMixin, UpdateView):
@@ -569,22 +616,6 @@ class CampusSectionUpdateView(SectionManagerRequiredMixin, UpdateView):
 
     def form_valid(self, form):
         messages.success(self.request, "Section updated.")
-        return super().form_valid(form)
-
-
-class CampusSectionBulkCreateView(SectionManagerRequiredMixin, FormView):
-    template_name = "campus/sections/bulk_form.html"
-    form_class = ProgramSectionBulkForm
-    success_url = reverse_lazy("campus:section_list")
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs["coordinator"] = self.request.user
-        return kwargs
-
-    def form_valid(self, form):
-        created = form.save()
-        messages.success(self.request, f"Created {len(created)} section(s).")
         return super().form_valid(form)
 
 

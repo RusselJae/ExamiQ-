@@ -40,52 +40,24 @@ class TestCampusSections:
         name = assignment.professor.get_full_name() or assignment.professor.email
         assert name in content
 
-    def test_bulk_create_sections(self, client, program, year_level, academic_year):
+    def test_multi_row_create_sections(self, client, program, year_level, academic_year):
         admin = User.objects.create_superuser(
             email="admin@test.edu",
             password="testpass123",
         )
         client.force_login(admin)
         response = client.post(
-            reverse("campus:section_bulk"),
+            reverse("campus:section_create"),
             {
-                "program": program.pk,
-                "year_level": year_level.pk,
+                "label": ["1", "2", "3"],
+                "year_level": [year_level.pk, year_level.pk, year_level.pk],
                 "academic_year": academic_year.pk,
-                "section_count": 3,
-                "max_students": 30,
-            },
-        )
-        assert response.status_code == 302
-        assert (
-            ProgramSection.objects.filter(
-                program=program, year_level=year_level
-            ).count()
-            >= 3
-        )
-
-    def test_bulk_create_sections_uses_numeric_labels(
-        self, client, program, year_level, academic_year
-    ):
-        admin = User.objects.create_superuser(
-            email="admin@test.edu",
-            password="testpass123",
-        )
-        client.force_login(admin)
-        response = client.post(
-            reverse("campus:section_bulk"),
-            {
-                "program": program.pk,
-                "year_level": year_level.pk,
-                "academic_year": academic_year.pk,
-                "section_count": 3,
-                "max_students": 30,
             },
         )
         assert response.status_code == 302
         labels = set(
             ProgramSection.objects.filter(
-                program=program, year_level=year_level
+                year_level=year_level, academic_year=academic_year
             ).values_list("label", flat=True)
         )
         assert {"1", "2", "3"}.issubset(labels)

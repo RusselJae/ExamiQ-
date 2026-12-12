@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Create Sections - Campus Admin{% endblock %}
+
+{% block content %}
+{% include "components/page_header.html" with title="Create Section" subtitle="Define cohort sections for student registration. Add as many rows as you need — they share one academic year." %}
+
+<div class="bento-card max-w-xl">
+    <form method="post" class="p-6" action="{% url 'campus:section_create' %}">
+        {% csrf_token %}
+        <div class="mb-4">
+            <label class="block text-xs font-medium text-examiq-slate mb-1" for="id_academic_year">Academic year <span class="asteriskField">*</span></label>
+            {{ row_forms.0.academic_year }}
+        </div>
+        <div data-section-rows>
+            {% for row_form in row_forms %}
+            <div class="section-entry-row" data-section-row>
+                <div class="flex-1">
+                    <label class="block text-xs font-medium text-examiq-slate mb-1">Section Label <span class="asteriskField">*</span>
+                        {{ row_form.label }}
+                    </label>
+                    {% if row_form.label.errors %}<p class="text-xs text-examiq-mistake mt-1">{{ row_form.label.errors.0 }}</p>{% endif %}
+                </div>
+                <div class="flex-1">
+                    <label class="block text-xs font-medium text-examiq-slate mb-1">Year level <span class="asteriskField">*</span>
+                        {{ row_form.year_level }}
+                    </label>
+                    {% if row_form.year_level.errors %}<p class="text-xs text-examiq-mistake mt-1">{{ row_form.year_level.errors.0 }}</p>{% endif %}
+                </div>
+                <button type="button" class="btn-secondary btn-primary-sm" data-section-row-remove aria-label="Remove row" hidden>✕</button>
+            </div>
+            {% endfor %}
+        </div>
+        <template id="section-row-template">
+            <div class="section-entry-row" data-section-row>
+                <div class="flex-1">
+                    <label class="block text-xs font-medium text-examiq-slate mb-1">Section Label <span class="asteriskField">*</span>
+                        {{ row_forms.0.label }}
+                    </label>
+                </div>
+                <div class="flex-1">
+                    <label class="block text-xs font-medium text-examiq-slate mb-1">Year level <span class="asteriskField">*</span>
+                        {{ row_forms.0.year_level }}
+                    </label>
+                </div>
+                <button type="button" class="btn-secondary btn-primary-sm" data-section-row-remove aria-label="Remove row">✕</button>
+            </div>
+        </template>
+        <button type="button" class="btn-secondary btn-primary-sm mt-2" data-section-row-add>+ Add another section</button>
+        <div class="flex gap-3 mt-4">
+            <button type="submit" class="btn-primary btn-primary-sm">Save</button>
+            <a href="{% url 'campus:section_list' %}" class="btn-secondary btn-primary-sm">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/section-create-rows.js' %}"></script>
+{% endblock %}

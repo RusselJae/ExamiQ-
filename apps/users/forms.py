@@ -1369,16 +1369,20 @@ def _default_section_program(coordinator: User | None = None) -> Program | None:
     return Program.objects.order_by("name").first()
 
 
-def _ensure_academic_year_options() -> None:
-    """Auto-create a window of academic years so the picker is never stuck
-    on a single year (rows are created on save-path form init)."""
+def _current_academic_year_label() -> str:
+    current = AcademicYear.get_current() or get_current_academic_year()
+    if current and current.label[:4].isdigit():
+        return current.label
     from django.utils import timezone
 
-    current_year = AcademicYear.get_current() or get_current_academic_year()
-    start = timezone.now().year - 3
-    if current_year and current_year.label[:4].isdigit():
-        start = min(start, int(current_year.label[:4]))
-    for year in range(start, start + 9):
+    year = timezone.now().year
+    return f"{year}-{year + 1}"
+
+
+def _ensure_academic_year_options() -> None:
+    """Auto-create current-and-future academic years (6 options, no past years)."""
+    start = int(_current_academic_year_label()[:4])
+    for year in range(start, start + 6):
         AcademicYear.objects.get_or_create(label=f"{year}-{year + 1}")
 
 
@@ -1404,9 +1408,16 @@ class ProgramSectionForm(forms.ModelForm):
             self.instance.program = _default_section_program(coordinator)
         self.fields["year_level"].queryset = YearLevel.objects.all().order_by("order")
         _ensure_academic_year_options()
-        self.fields["academic_year"].queryset = AcademicYear.objects.all().order_by(
-            "-label"
+        # Forward-only picker (current year onward); keep an old instance's
+        # own year selectable so editing legacy sections still validates.
+        years_qs = AcademicYear.objects.filter(
+            label__gte=_current_academic_year_label()
         )
+        if self.instance.academic_year_id:
+            years_qs = years_qs | AcademicYear.objects.filter(
+                pk=self.instance.academic_year_id
+            )
+        self.fields["academic_year"].queryset = years_qs.order_by("-label")
         if not self.instance.pk and not self.initial.get("academic_year"):
             current = get_current_academic_year()
             if current:
@@ -1421,46 +1432,6 @@ class ProgramSectionForm(forms.ModelForm):
         if int(label) < 1:
             raise forms.ValidationError("Section number must be at least 1.")
         return label
-
-
-class ProgramSectionBulkForm(forms.Form):
-    year_level = forms.ModelChoiceField(
-        queryset=YearLevel.objects.all().order_by("order"),
-        label="Year level",
-    )
-    academic_year = forms.ModelChoiceField(
-        queryset=AcademicYear.objects.all().order_by("-label"),
-        label="Academic year",
-    )
-    section_count = forms.IntegerField(
-        min_value=1, max_value=50, initial=3, label="Number of sections"
-    )
-    def __init__(self, *args, coordinator: User | None = None, **kwargs):
-        self.coordinator = coordinator
-        super().__init__(*args, **kwargs)
-        _style_fields(self)
-        _ensure_academic_year_options()
-        self.fields["academic_year"].queryset = AcademicYear.objects.all().order_by(
-            "-label"
-        )
-        current = get_current_academic_year()
-        if current:
-            self.fields["academic_year"].initial = current.pk
-
-    def save(self) -> list[ProgramSection]:
-        program = _default_section_program(self.coordinator)
-        labels = [str(i + 1) for i in range(self.cleaned_data["section_count"])]
-        created = []
-        for label in labels:
-            section, was_created = ProgramSection.objects.get_or_create(
-                program=program,
-                year_level=self.cleaned_data["year_level"],
-                academic_year=self.cleaned_data["academic_year"],
-                label=label,
-            )
-            if was_created:
-                created.append(section)
-        return created
 
 
 class ProgramCoordinatorSubjectForm(forms.Form):

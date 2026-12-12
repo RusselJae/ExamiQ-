@@ -14,6 +14,10 @@
             <section class="session-complete-main" aria-label="Session result and answer review">
                 {% include "reviews/partials/session_result_summary.html" with session_summary=session_summary %}
 
+                {% if action_plan %}
+                <p class="session-complete-plan-notice" role="status">⚠ Complete your <a href="#retake-action-plan">action plan below</a> to unlock retakes for this subject.</p>
+                {% endif %}
+
                 {% include "reviews/partials/answer_review_grid.html" with session_summary=session_summary id_prefix="answer-review" incorrect_count=incorrect_count show_answer_grid=True show_summary=False show_filter_tabs=True show_mode_toggle=False show_review_footer=True review_hint="Click a question to review your answer." %}
             </section>
 
@@ -52,13 +56,15 @@
             </div>
             {% endif %}
 
-            {% include "components/retake_action_plan.html" %}
-
             <div class="session-complete-side__actions">
                 <button type="button" class="session-complete-side__primary" id="open-ai-tutor-btn">AI Tutor</button>
                 {% if retake_allowed %}<a href="{{ setup_retake_url }}" class="session-complete-side__secondary">Review again</a>{% endif %}
             </div>
         </aside>
+        </div>
+
+        <div class="session-complete-plan-slot">
+            {% include "components/retake_action_plan.html" %}
         </div>
     </div>
 </div>
